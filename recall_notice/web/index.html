@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recall Notice</title>
+<style>
+/* Colours follow the ANSI Z535 safety-sign families: blue for notices, then caution, warning, danger. */
+@font-face { font-family: Overpass; src: url(/fonts/overpass.woff2) format("woff2"); font-weight: 100 900; }
+:root {
+  --paper: #ffffff; --desk: #dfe7f1; --ink: #14213d; --soft: #53617c; --rule: #b9c6d8;
+  --notice: #0a4f9e; --notice-dark: #073b77;
+  --corrected: #ff7a00; --amended: #ffd500; --withdrawn: #c1121f; --clear: #0b7a55;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 400 16px/1.45 Overpass, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--desk); }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--notice); outline-offset: 2px; }
+header :focus-visible { outline-color: #fff; }
+h1, h2, h3, p { margin: 0; }
+
+header { background: var(--notice); color: #fff; padding: 18px 28px 20px; }
+.bar { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+h1 { font-size: 30px; font-weight: 900; letter-spacing: -.02em; line-height: 1; padding-top: 4px; }
+nav { display: flex; gap: 4px; }
+nav button { background: none; border: 0; color: #fff; padding: 9px 14px 6px; border-bottom: 3px solid transparent; }
+nav button[aria-current=true] { border-color: #fff; font-weight: 700; }
+.publish { margin-left: auto; background: #fff; color: var(--notice-dark); border: 0; font-weight: 800; padding: 13px 20px 10px; }
+.publish:hover { background: var(--amended); }
+.publish[disabled] { opacity: .65; cursor: default; background: #fff; }
+#status { margin-top: 14px; font-size: 20px; line-height: 1.35; max-width: 75ch; }
+
+main { display: grid; grid-template-columns: minmax(330px, 5fr) 7fr; gap: 24px; padding: 24px 28px 60px; align-items: start; max-width: 1500px; }
+.ask { display: grid; grid-template-columns: 1fr 110px auto; gap: 8px; margin-bottom: 18px; }
+.ask input, textarea, select { border: 1px solid var(--soft); background: #fff; padding: 11px 12px 8px; min-width: 0; border-radius: 0; }
+.solid { background: var(--ink); color: #fff; border: 0; padding: 11px 18px 8px; font-weight: 700; }
+.solid:hover { background: var(--notice); }
+.plain { background: none; border: 1px solid var(--soft); padding: 10px 18px 7px; font-weight: 600; }
+.plain:hover { background: #fff; }
+
+#list { list-style: none; margin: 0; padding: 0; background: var(--paper); }
+#list li + li { border-top: 1px solid var(--rule); }
+.row { display: grid; grid-template-columns: 14px 1fr; width: 100%; text-align: left; background: none; border: 0; padding: 0; }
+.row .flag { background: transparent; }
+.row .body { padding: 12px 16px 9px; }
+.row:hover .body, .row[aria-pressed=true] .body { background: #eef3fa; }
+.row[aria-pressed=true] .body { box-shadow: inset 0 0 0 2px var(--notice); }
+.who { font-weight: 800; }
+.row small { display: block; color: var(--soft); font-size: 14px; }
+.corrected .flag { background: var(--corrected); } .amended .flag { background: var(--amended); }
+.withdrawn .flag { background: var(--withdrawn); }
+
+#sheet { background: var(--paper); min-height: 420px; position: sticky; top: 20px; }
+.signal { padding: 15px 26px 10px; font-size: 34px; font-weight: 900; letter-spacing: -.025em; line-height: 1.05; background: var(--rule); }
+.signal.corrected { background: var(--corrected); } .signal.amended { background: var(--amended); }
+.signal.withdrawn { background: var(--withdrawn); color: #fff; } .signal.current { background: var(--clear); color: #fff; }
+.inner { padding: 22px 26px 26px; display: grid; gap: 20px; }
+.inner h3 { font-size: 15px; font-weight: 700; color: var(--soft); margin-bottom: 4px; }
+.q { font-size: 22px; font-weight: 700; line-height: 1.25; }
+.said { font-size: 18px; max-width: 68ch; }
+del { text-decoration-thickness: 2px; text-decoration-color: var(--withdrawn); color: var(--soft); }
+ins { text-decoration: none; background: #ffef9e; padding: 2px 3px 0; }
+.src { color: var(--soft); font-size: 14px; margin-top: 4px; overflow-wrap: anywhere; }
+textarea { width: 100%; min-height: 190px; line-height: 1.45; resize: vertical; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.empty { padding: 40px 26px; color: var(--soft); max-width: 52ch; font-size: 18px; }
+#docs { grid-template-columns: 1fr; } #docs[hidden], #answers[hidden] { display: none; }
+#docs .cols { display: grid; grid-template-columns: 7fr 5fr; gap: 24px; align-items: start; }
+#docs textarea { min-height: 60vh; font-size: 15px; } #docs select { width: 100%; margin-bottom: 10px; }
+.hit { background: var(--paper); display: grid; grid-template-columns: 14px 1fr; margin-bottom: 10px; }
+.hit > div:last-child { padding: 12px 16px 10px; }
+.error { background: var(--withdrawn); color: #fff; padding: 12px 28px 9px; } .error:empty { display: none; }
+@media (max-width: 900px) {
+  main, #docs .cols { grid-template-columns: 1fr; padding-left: 16px; padding-right: 16px; } #docs .cols { padding: 0; }
+  header { padding: 16px; } .publish { margin-left: 0; width: 100%; } #sheet { position: static; }
+  .ask { grid-template-columns: 1fr auto; } .ask input:first-child { grid-column: 1 / -1; } .signal { font-size: 27px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Recall Notice</h1>
+    <nav aria-label="Views">
+      <button id="tab-answers" aria-current="true">Answers given</button>
+      <button id="tab-docs">Edit a document</button>
+    </nav>
+    <button class="publish" id="next" hidden></button>
+  </div>
+  <p id="status" role="status">Loading.</p>
+</header>
+<div class="error" id="error" role="alert"></div>
+
+<main id="answers">
+  <section aria-label="Answers given">
+    <form class="ask" id="ask">
+      <input id="question" required minlength="3" maxlength="500" placeholder="Ask the handbook a question" aria-label="Question">
+      <input id="asker" maxlength="120" placeholder="Your name" aria-label="Your name">
+      <button class="solid">Ask</button>
+    </form>
+    <ul id="list"></ul>
+  </section>
+  <section id="sheet" aria-live="polite" aria-label="Details"></section>
+</main>
+
+<main id="docs" hidden>
+  <div class="cols">
+    <section>
+      <select id="doc" aria-label="Document"></select>
+      <textarea id="text" aria-label="Document text" spellcheck="false"></textarea>
+      <div class="actions" style="margin-top:10px">
+        <button class="solid" id="preview">Check who this affects</button>
+        <button class="plain" id="save">Publish this edit</button>
+      </div>
+    </section>
+    <section id="impact" aria-live="polite"><p class="empty">Change the text, then check it. You will see which past answers the edit would break before anyone reads it.</p></section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TITLES = { corrected: "The answer changed", amended: "A new rule applies", withdrawn: "The source was removed" };
+let state = { answers: [], recalls: [], stats: {}, demo: {}, selected: null };
+
+async function api(path, body) {
+  const headers = { "content-type": "application/json" };
+  let token = ""; try { token = sessionStorage.getItem("token") || ""; } catch {}
+  if (token) headers.authorization = "Bearer " + token;
+  const r = await fetch(path, body ? { method: "POST", headers, body: JSON.stringify(body) } : { headers });
+  if (r.status === 401) {
+    const t = window.prompt("This server needs an admin token to show answers and recalls.");
+    if (t) { try { sessionStorage.setItem("token", t); } catch {} return api(path, body); }
+  }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "The request failed (" + r.status + ").");
+  return data;
+}
+async function guard(fn) { $("error").textContent = ""; try { await fn(); } catch (e) { $("error").textContent = e.message; } }
+const day = d => new Date(d + "T00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+
+async function refresh() {
+  const [answers, recalls, stats, demo] = await Promise.all([api("/api/answers"), api("/api/recalls"), api("/api/stats"), api("/api/demo")]);
+  Object.assign(state, { answers, recalls, stats, demo });
+  render();
+}
+const recallFor = a => state.recalls.find(r => r.answer_id === a.id && r.state !== "rejected" && r.state !== "superseded");
+
+function render() {
+  const { stats, demo } = state;
+  const parts = [];
+  if (demo.active) parts.push("The assistant is reading the handbook as of " + day(demo.current) + ".");
+  parts.push(stats.pending ? plural(stats.pending, "past answer needs", "past answers need") + " to be taken back."
+    : stats.in_service ? "All " + stats.in_service + " answers in service still match the documents." : "No answers yet.");
+  if (stats.approved) parts.push(plural(stats.approved, "correction is", "corrections are") + " ready to send.");
+  $("status").textContent = parts.join(" ");
+  $("next").hidden = !demo.next;
+  if (demo.next && !$("next").disabled) $("next").textContent = "Publish the " + day(demo.next) + " edition";
+  const order = a => { const r = recallFor(a); return !r ? 2 : r.state === "pending" ? 0 : 1; };
+  const rows = [...state.answers].sort((a, b) => order(a) - order(b) || b.id - a.id);
+  $("list").innerHTML = rows.map(a => {
+    const r = recallFor(a);
+    const note = a.abstained ? "Not answered, nothing found" : !r ? "Still correct" : r.state === "approved" ? "Correction approved" : TITLES[r.verdict];
+    return `<li class="${r ? r.verdict : ""}"><button class="row" data-id="${a.id}" aria-pressed="${a.id === state.selected}">
+      <span class="flag"></span><span class="body"><span class="who">${esc(a.asker)}</span> asked: ${esc(a.question)}<small>${note}</small></span></button></li>`;
+  }).join("");
+  sheet();
+}
+
+function sheet() {
+  const a = state.answers.find(x => x.id === state.selected);
+  if (!a) {
+    $("sheet").innerHTML = `<p class="empty">${state.answers.length ? "Pick an answer to see what it was based on. Then publish the next edition of the handbook and watch which ones go bad." : "Ask a question to start the record."}</p>`;
+    return;
+  }
+  const r = recallFor(a);
+  const src = a.evidence.map(e => `<p class="src">${esc(e.doc)}, under “${esc(e.heading.split(" > ").pop())}”</p>`).filter((x, i, all) => all.indexOf(x) === i).join("");
+  if (!r) {
+    $("sheet").innerHTML = `<h2 class="signal ${a.abstained ? "" : "current"}">${a.abstained ? "Not answered" : "Still correct"}</h2><div class="inner">
+      <p class="q">${esc(a.question)}</p><div><h3>We told ${esc(a.asker)}</h3><p class="said">${esc(a.answer)}</p>${src}</div></div>`;
+    return;
+  }
+  const same = r.verdict === "amended";
+  $("sheet").innerHTML = `<h2 class="signal ${r.verdict}">${TITLES[r.verdict]}</h2><div class="inner">
+    <p class="q">${esc(a.question)}</p>
+    <div><h3>We told ${esc(a.asker)}</h3><p class="said">${esc(a.answer)}</p></div>
+    <div><h3>What happened in the document</h3>
+      <p class="said">${same ? esc(r.old_evidence) : `<del>${esc(r.old_evidence)}</del>`}</p>
+      ${r.new_evidence ? `<p class="said" style="margin-top:8px"><ins>${esc(r.new_evidence)}</ins></p><p class="src">${esc(r.new_doc)}</p>` : ""}
+      <p class="src">${esc(r.reason)} Recall score ${r.score.toFixed(2)}.</p></div>
+    <div><h3>Message to ${esc(a.asker)}</h3>${r.state === "pending"
+      ? `<textarea id="notice" aria-label="Message">${esc(r.notice)}</textarea>`
+      : `<p class="said" style="white-space:pre-wrap">${esc(r.notice)}</p>`}</div>
+    ${r.state === "pending" ? `<div class="actions"><button class="solid" id="approve">Approve correction</button><button class="plain" id="reject">The old answer is still right</button></div>`
+      : `<p class="src">Approved by ${esc(r.reviewer)}. It is waiting in the outbox.</p>`}</div>`;
+  if (r.state !== "pending") return;
+  const decide = approve => guard(async () => {
+    await api(`/api/recalls/${r.id}/decision`, { approve, reviewer: "Reviewer", notice: approve ? $("notice").value : null });
+    await refresh();
+  });
+  $("approve").onclick = () => decide(true);
+  $("reject").onclick = () => decide(false);
+}
+
+$("list").onclick = e => { const b = e.target.closest(".row"); if (!b) return; state.selected = +b.dataset.id; render();
+  if (innerWidth <= 900) $("sheet").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+$("ask").onsubmit = e => { e.preventDefault(); guard(async () => {
+  const a = await api("/api/ask", { question: $("question").value, asker: $("asker").value || "Guest" });
+  $("question").value = ""; state.selected = a.id; await refresh(); }); };
+$("next").onclick = () => guard(async () => {
+  const b = $("next"); b.disabled = true; b.textContent = "Checking every past answer";
+  try { const r = await api("/api/demo/next", {}); if (r.recalls.length) state.selected = r.recalls[0].answer_id; }
+  finally { b.disabled = false; }
+  await refresh(); });
+
+const show = docs => { $("docs").hidden = !docs; $("answers").hidden = docs;
+  $("tab-docs").setAttribute("aria-current", docs); $("tab-answers").setAttribute("aria-current", !docs); };
+$("tab-answers").onclick = () => { show(false); guard(refresh); };
+$("tab-docs").onclick = () => guard(async () => { show(true);
+  const keep = $("doc").value, list = await api("/api/documents");
+  $("doc").innerHTML = list.map(d => `<option>${esc(d.doc)}</option>`).join("");
+  const cited = state.answers.flatMap(a => a.evidence.map(e => e.doc));
+  $("doc").value = keep || cited.find(d => list.some(x => x.doc === d)) || (list[0] || {}).doc; await load(); });
+const load = async () => { if ($("doc").value) $("text").value = (await api("/api/documents/" + $("doc").value.split("/").map(encodeURIComponent).join("/"))).text; };
+$("doc").onchange = () => guard(load);
+const edit = path => guard(async () => {
+  $("impact").innerHTML = `<p class="empty">Checking every past answer.</p>`;
+  let r; try { r = await api(path, { changes: { [$("doc").value]: $("text").value }, label: path.endsWith("publish") ? "Edited " + $("doc").value : "" }); }
+  catch (e) { $("impact").innerHTML = ""; throw e; }
+  const done = path.endsWith("publish");
+  $("impact").innerHTML = `<p class="q" style="margin-bottom:14px">${r.recalls.length
+    ? plural(r.recalls.length, "past answer", "past answers") + (done ? " now " : " would ") + (done ? (r.recalls.length === 1 ? "needs" : "need") : "need") + " a recall"
+    : "No past answer is affected"}</p>` + r.recalls.map(x => `<div class="hit ${x.verdict}"><div class="flag"></div><div><p><span class="who">${esc(x.asker)}</span> asked: ${esc(x.question)}</p>
+      <p class="src">${x.verdict === "amended" ? "" : `<del>${esc(x.old_evidence)}</del><br>`}${x.new_evidence ? `<ins>${esc(x.new_evidence)}</ins>` : ""}</p></div></div>`).join("");
+  if (done) await refresh(); });
+$("preview").onclick = () => edit("/api/preview");
+$("save").onclick = () => edit("/api/publish");
+guard(refresh);
+</script>
+</body>
+</html>

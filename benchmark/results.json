@@ -1,0 +1,527 @@
+{
+  "cases": 141,
+  "need_recall": 63,
+  "views": {
+    "component": {
+      "n": 141,
+      "need_recall": 63,
+      "methods": {
+        "document": {
+          "name": "Any cited document changed",
+          "precision": 0.456,
+          "recall": 0.984,
+          "f1": 0.623,
+          "tp": 62,
+          "fp": 74,
+          "fn": 1,
+          "tn": 4,
+          "f1_ci": [
+            0.542,
+            0.698
+          ],
+          "correct_by_kind": {
+            "addition": [
+              12,
+              13
+            ],
+            "moved": [
+              0,
+              12
+            ],
+            "nearby": [
+              0,
+              24
+            ],
+            "removed": [
+              12,
+              12
+            ],
+            "reworded": [
+              0,
+              30
+            ],
+            "rule": [
+              25,
+              25
+            ],
+            "untouched": [
+              4,
+              12
+            ],
+            "value": [
+              13,
+              13
+            ]
+          }
+        },
+        "passage": {
+          "name": "Cited passage changed (how answer caches do it)",
+          "precision": 0.5,
+          "recall": 0.937,
+          "f1": 0.652,
+          "tp": 59,
+          "fp": 59,
+          "fn": 4,
+          "tn": 19,
+          "f1_ci": [
+            0.568,
+            0.727
+          ],
+          "correct_by_kind": {
+            "addition": [
+              9,
+              13
+            ],
+            "moved": [
+              0,
+              12
+            ],
+            "nearby": [
+              12,
+              24
+            ],
+            "removed": [
+              12,
+              12
+            ],
+            "reworded": [
+              1,
+              30
+            ],
+            "rule": [
+              25,
+              25
+            ],
+            "untouched": [
+              6,
+              12
+            ],
+            "value": [
+              13,
+              13
+            ]
+          }
+        },
+        "reask": {
+          "name": "Ask again and compare the answers",
+          "precision": 0.632,
+          "recall": 0.873,
+          "f1": 0.733,
+          "tp": 55,
+          "fp": 32,
+          "fn": 8,
+          "tn": 46,
+          "f1_ci": [
+            0.648,
+            0.807
+          ],
+          "correct_by_kind": {
+            "addition": [
+              9,
+              13
+            ],
+            "moved": [
+              6,
+              12
+            ],
+            "nearby": [
+              23,
+              24
+            ],
+            "removed": [
+              12,
+              12
+            ],
+            "reworded": [
+              6,
+              30
+            ],
+            "rule": [
+              23,
+              25
+            ],
+            "untouched": [
+              11,
+              12
+            ],
+            "value": [
+              11,
+              13
+            ]
+          }
+        },
+        "no_percolation": {
+          "name": "Recall Notice without reverse retrieval",
+          "precision": 0.844,
+          "recall": 0.857,
+          "f1": 0.85,
+          "tp": 54,
+          "fp": 10,
+          "fn": 9,
+          "tn": 68,
+          "f1_ci": [
+            0.779,
+            0.91
+          ],
+          "correct_by_kind": {
+            "addition": [
+              7,
+              13
+            ],
+            "moved": [
+              9,
+              12
+            ],
+            "nearby": [
+              24,
+              24
+            ],
+            "removed": [
+              12,
+              12
+            ],
+            "reworded": [
+              23,
+              30
+            ],
+            "rule": [
+              24,
+              25
+            ],
+            "untouched": [
+              12,
+              12
+            ],
+            "value": [
+              11,
+              13
+            ]
+          }
+        },
+        "full": {
+          "name": "Recall Notice",
+          "precision": 0.833,
+          "recall": 0.873,
+          "f1": 0.853,
+          "tp": 55,
+          "fp": 11,
+          "fn": 8,
+          "tn": 67,
+          "f1_ci": [
+            0.782,
+            0.911
+          ],
+          "correct_by_kind": {
+            "addition": [
+              8,
+              13
+            ],
+            "moved": [
+              9,
+              12
+            ],
+            "nearby": [
+              23,
+              24
+            ],
+            "removed": [
+              12,
+              12
+            ],
+            "reworded": [
+              23,
+              30
+            ],
+            "rule": [
+              24,
+              25
+            ],
+            "untouched": [
+              12,
+              12
+            ],
+            "value": [
+              11,
+              13
+            ]
+          },
+          "f1_gain_over_passage_ci": [
+            0.126,
+            0.28
+          ],
+          "f1_gain_over_reask_ci": [
+            0.052,
+            0.191
+          ],
+          "f1_gain_over_no_percolation_ci": [
+            -0.019,
+            0.027
+          ]
+        }
+      }
+    },
+    "end_to_end": {
+      "n": 109,
+      "need_recall": 45,
+      "methods": {
+        "document": {
+          "name": "Any cited document changed",
+          "precision": 0.419,
+          "recall": 0.978,
+          "f1": 0.587,
+          "tp": 44,
+          "fp": 61,
+          "fn": 1,
+          "tn": 3,
+          "f1_ci": [
+            0.489,
+            0.675
+          ],
+          "correct_by_kind": {
+            "addition": [
+              6,
+              7
+            ],
+            "moved": [
+              0,
+              12
+            ],
+            "nearby": [
+              0,
+              20
+            ],
+            "removed": [
+              9,
+              9
+            ],
+            "reworded": [
+              0,
+              23
+            ],
+            "rule": [
+              18,
+              18
+            ],
+            "untouched": [
+              3,
+              9
+            ],
+            "value": [
+              11,
+              11
+            ]
+          }
+        },
+        "passage": {
+          "name": "Cited passage changed (how answer caches do it)",
+          "precision": 0.451,
+          "recall": 0.911,
+          "f1": 0.603,
+          "tp": 41,
+          "fp": 50,
+          "fn": 4,
+          "tn": 14,
+          "f1_ci": [
+            0.5,
+            0.694
+          ],
+          "correct_by_kind": {
+            "addition": [
+              3,
+              7
+            ],
+            "moved": [
+              0,
+              12
+            ],
+            "nearby": [
+              10,
+              20
+            ],
+            "removed": [
+              9,
+              9
+            ],
+            "reworded": [
+              0,
+              23
+            ],
+            "rule": [
+              18,
+              18
+            ],
+            "untouched": [
+              4,
+              9
+            ],
+            "value": [
+              11,
+              11
+            ]
+          }
+        },
+        "reask": {
+          "name": "Ask again and compare the answers",
+          "precision": 0.606,
+          "recall": 0.956,
+          "f1": 0.741,
+          "tp": 43,
+          "fp": 28,
+          "fn": 2,
+          "tn": 36,
+          "f1_ci": [
+            0.645,
+            0.825
+          ],
+          "correct_by_kind": {
+            "addition": [
+              5,
+              7
+            ],
+            "moved": [
+              5,
+              12
+            ],
+            "nearby": [
+              18,
+              20
+            ],
+            "removed": [
+              9,
+              9
+            ],
+            "reworded": [
+              4,
+              23
+            ],
+            "rule": [
+              18,
+              18
+            ],
+            "untouched": [
+              9,
+              9
+            ],
+            "value": [
+              11,
+              11
+            ]
+          }
+        },
+        "no_percolation": {
+          "name": "Recall Notice without reverse retrieval",
+          "precision": 0.812,
+          "recall": 0.867,
+          "f1": 0.839,
+          "tp": 39,
+          "fp": 9,
+          "fn": 6,
+          "tn": 55,
+          "f1_ci": [
+            0.75,
+            0.913
+          ],
+          "correct_by_kind": {
+            "addition": [
+              3,
+              7
+            ],
+            "moved": [
+              9,
+              12
+            ],
+            "nearby": [
+              20,
+              20
+            ],
+            "removed": [
+              9,
+              9
+            ],
+            "reworded": [
+              17,
+              23
+            ],
+            "rule": [
+              18,
+              18
+            ],
+            "untouched": [
+              9,
+              9
+            ],
+            "value": [
+              9,
+              11
+            ]
+          }
+        },
+        "full": {
+          "name": "Recall Notice",
+          "precision": 0.8,
+          "recall": 0.889,
+          "f1": 0.842,
+          "tp": 40,
+          "fp": 10,
+          "fn": 5,
+          "tn": 54,
+          "f1_ci": [
+            0.755,
+            0.915
+          ],
+          "correct_by_kind": {
+            "addition": [
+              4,
+              7
+            ],
+            "moved": [
+              9,
+              12
+            ],
+            "nearby": [
+              19,
+              20
+            ],
+            "removed": [
+              9,
+              9
+            ],
+            "reworded": [
+              17,
+              23
+            ],
+            "rule": [
+              18,
+              18
+            ],
+            "untouched": [
+              9,
+              9
+            ],
+            "value": [
+              9,
+              11
+            ]
+          },
+          "f1_gain_over_passage_ci": [
+            0.158,
+            0.325
+          ],
+          "f1_gain_over_reask_ci": [
+            0.03,
+            0.178
+          ],
+          "f1_gain_over_no_percolation_ci": [
+            -0.026,
+            0.037
+          ]
+        }
+      }
+    }
+  },
+  "rag": {
+    "answered_right": 109,
+    "abstained": 2,
+    "of": 141
+  }
+}
