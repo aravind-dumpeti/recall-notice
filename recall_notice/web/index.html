@@ -23,7 +23,7 @@ h1, h2, h3, p { margin: 0; }
 header { background: var(--notice); color: #fff; padding: 18px 28px 20px; }
 .bar { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
 h1 { font-size: 30px; font-weight: 900; letter-spacing: -.02em; line-height: 1; padding-top: 4px; }
-nav { display: flex; gap: 4px; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
 nav button { background: none; border: 0; color: #fff; padding: 9px 14px 6px; border-bottom: 3px solid transparent; }
 nav button[aria-current=true] { border-color: #fff; font-weight: 700; }
 .publish { margin-left: auto; background: #fff; color: var(--notice-dark); border: 0; font-weight: 800; padding: 13px 20px 10px; }
@@ -48,12 +48,13 @@ main { display: grid; grid-template-columns: minmax(330px, 5fr) 7fr; gap: 24px; 
 .row[aria-pressed=true] .body { box-shadow: inset 0 0 0 2px var(--notice); }
 .who { font-weight: 800; }
 .row small { display: block; color: var(--soft); font-size: 14px; }
-.corrected .flag { background: var(--corrected); } .amended .flag { background: var(--amended); }
+.corrected .flag { background: var(--corrected); } .amended .flag { background: var(--amended); } .answered .flag { background: var(--clear); }
 .withdrawn .flag { background: var(--withdrawn); }
 
 #sheet { background: var(--paper); min-height: 420px; position: sticky; top: 20px; }
 .signal { padding: 15px 26px 10px; font-size: 34px; font-weight: 900; letter-spacing: -.025em; line-height: 1.05; background: var(--rule); }
 .signal.corrected { background: var(--corrected); } .signal.amended { background: var(--amended); }
+.signal.answered { background: var(--clear); color: #fff; }
 .signal.withdrawn { background: var(--withdrawn); color: #fff; } .signal.current { background: var(--clear); color: #fff; }
 .inner { padding: 22px 26px 26px; display: grid; gap: 20px; }
 .inner h3 { font-size: 15px; font-weight: 700; color: var(--soft); margin-bottom: 4px; }
@@ -65,14 +66,34 @@ ins { text-decoration: none; background: #ffef9e; padding: 2px 3px 0; }
 textarea { width: 100%; min-height: 190px; line-height: 1.45; resize: vertical; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .empty { padding: 40px 26px; color: var(--soft); max-width: 52ch; font-size: 18px; }
-#docs { grid-template-columns: 1fr; } #docs[hidden], #answers[hidden] { display: none; }
+#docs, #messages, #people { grid-template-columns: 1fr; } [hidden] { display: none !important; }
 #docs .cols { display: grid; grid-template-columns: 7fr 5fr; gap: 24px; align-items: start; }
 #docs textarea { min-height: 60vh; font-size: 15px; } #docs select { width: 100%; margin-bottom: 10px; }
 .hit { background: var(--paper); display: grid; grid-template-columns: 14px 1fr; margin-bottom: 10px; }
 .hit > div:last-child { padding: 12px 16px 10px; }
 .error { background: var(--withdrawn); color: #fff; padding: 12px 28px 9px; } .error:empty { display: none; }
+.gap { margin-top: 8px; } p.q.gap { margin: 14px 0; } .pre { white-space: pre-wrap; }
+blockquote { margin: 6px 0 0; padding: 8px 14px 5px; background: #eef3fa; font-size: 17px; max-width: 68ch; }
+.src + blockquote { margin-top: 14px; }
+.filters { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; }
+.filters button { background: none; border: 0; padding: 8px 10px 5px; border-bottom: 3px solid transparent; }
+.filters button span { color: var(--soft); } .filters button[aria-pressed=true] { font-weight: 700; border-color: var(--notice); }
+.filters input { border: 0; border-bottom: 1px solid var(--soft); background: none; padding: 8px 2px 5px; width: 210px; }
+.nothing { padding: 24px 16px; color: var(--soft); } .after { margin-top: 12px; font-size: 14px; } a { color: var(--notice-dark); }
+.welcome { max-width: 720px; padding: 56px 28px; } .welcome h2 { font-size: 40px; font-weight: 900; letter-spacing: -.025em; line-height: 1.05; }
+.welcome p { font-size: 19px; margin: 14px 0 22px; max-width: 60ch; } .welcome .src { font-size: 15px; }
+.pick { margin-bottom: 10px; } #docs .pick select { width: auto; flex: 1 1 240px; margin: 0; }
+.names { margin: 8px 0 16px; padding-left: 20px; overflow-wrap: anywhere; } #impact { margin-top: 18px; } #outbox { margin-top: 14px; max-width: 860px; }
+button[disabled] { opacity: .65; cursor: default; }
+.me { margin-left: auto; display: flex; gap: 6px; align-items: center; } .me button { background: none; border: 0; color: #fff; text-decoration: underline; text-underline-offset: 3px; padding: 9px 6px 6px; } .publish ~ .me { margin-left: 0; } .publish[hidden] ~ .me { margin-left: auto; }
+.form { display: grid; gap: 12px; max-width: 420px; } .form label { display: grid; gap: 4px; font-weight: 600; } .form > button { justify-self: start; }
+.form input, .form select { border: 1px solid var(--soft); background: #fff; padding: 11px 12px 8px; border-radius: 0; width: 100%; font-weight: 400; }
+.folk { display: grid; grid-template-columns: 5fr 7fr; gap: 40px; align-items: start; } .folk h2 { font-size: 24px; font-weight: 800; margin-bottom: 12px; letter-spacing: -.015em; } .folk section + section, .folk .block + .block { margin-top: 34px; } .folk > section + section { margin-top: 0; }
+.lines { list-style: none; margin: 0; padding: 0; background: var(--paper); } .lines li { padding: 12px 16px 9px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; } .lines li + li { border-top: 1px solid var(--rule); } .lines .who { flex: 1 1 140px; overflow-wrap: anywhere; } .lines small { color: var(--soft); font-size: 14px; }
+.lines button { background: none; border: 0; color: var(--notice-dark); text-decoration: underline; padding: 4px; } .lines select { padding: 6px 8px 3px; } .log { max-height: 60vh; overflow: auto; } .log li { display: block; }
+#drop { position: fixed; inset: 0; background: var(--notice); color: #fff; font-size: 40px; font-weight: 900; display: grid; place-items: center; z-index: 9; opacity: .94; pointer-events: none; }
 @media (max-width: 900px) {
-  main, #docs .cols { grid-template-columns: 1fr; padding-left: 16px; padding-right: 16px; } #docs .cols { padding: 0; }
+  main, #docs .cols, .folk { grid-template-columns: 1fr; padding-left: 16px; padding-right: 16px; } #docs .cols { padding: 0; }
   header { padding: 16px; } .publish { margin-left: 0; width: 100%; } #sheet { position: static; }
   .ask { grid-template-columns: 1fr auto; } .ask input:first-child { grid-column: 1 / -1; } .signal { font-size: 27px; }
 }
@@ -83,23 +104,61 @@ textarea { width: 100%; min-height: 190px; line-height: 1.45; resize: vertical; 
   <div class="bar">
     <h1>Recall Notice</h1>
     <nav aria-label="Views">
-      <button id="tab-answers" aria-current="true">Answers given</button>
-      <button id="tab-docs">Edit a document</button>
+      <button data-view="answers" aria-current="true">Answers</button>
+      <button data-view="docs" aria-current="false">Documents</button>
+      <button data-view="messages" aria-current="false">Messages <span id="unsent"></span></button>
+      <button data-view="people" aria-current="false">People</button>
     </nav>
     <button class="publish" id="next" hidden></button>
+    <div class="me" id="me" hidden><span id="my-name"></span><button id="my-password">Change password</button><button id="sign-out">Sign out</button></div>
   </div>
   <p id="status" role="status">Loading.</p>
 </header>
 <div class="error" id="error" role="alert"></div>
 
+<section id="login" class="welcome" hidden>
+  <h2>Sign in</h2>
+  <form class="form gap" id="login-form">
+    <label>Name <input id="login-name" autocomplete="username" required maxlength="120"></label>
+    <label>Password <input id="login-pass" type="password" autocomplete="current-password" required maxlength="200"></label>
+    <button class="solid" id="login-go">Sign in</button>
+  </form>
+</section>
+
+<section id="renew" class="welcome" hidden>
+  <h2>Choose your own password</h2>
+  <p>Use at least 12 characters. A few random words are easy to remember and hard to guess.</p>
+  <form class="form" id="renew-form">
+    <label>Current password <input id="renew-old" type="password" autocomplete="current-password" required maxlength="200"></label>
+    <label>New password <input id="renew-new" type="password" autocomplete="new-password" required minlength="12" maxlength="200"></label>
+    <div class="actions"><button class="solid" id="renew-go">Save password</button><button class="plain" type="button" id="renew-back">Cancel</button></div>
+  </form>
+</section>
+
+<section id="welcome" class="welcome" hidden>
+  <h2>Give it something to read</h2>
+  <p>Add the policies, guides or terms people ask you about. They get answers with sources. When you change a document, you see whose answer just went out of date.</p>
+  <div class="actions">
+    <button class="solid" id="first-files">Choose files</button>
+    <button class="plain" id="demo">Try the demo handbook</button>
+  </div>
+  <p class="src">PDF, Word, Markdown and text files. They stay on the computer this runs on unless you connect an online AI model.</p>
+</section>
+
 <main id="answers">
-  <section aria-label="Answers given">
+  <section aria-label="Answers">
     <form class="ask" id="ask">
-      <input id="question" required minlength="3" maxlength="500" placeholder="Ask the handbook a question" aria-label="Question">
+      <input id="question" required minlength="3" maxlength="500" placeholder="Ask your documents a question" aria-label="Question">
       <input id="asker" maxlength="120" placeholder="Your name" aria-label="Your name">
-      <button class="solid">Ask</button>
+      <button class="solid" id="ask-go">Ask</button>
     </form>
+    <p class="src" id="outside" hidden>An online AI model writes these answers, so your question is sent to it. Leave out private details.</p>
+    <div class="filters">
+      <div role="group" aria-label="Show" id="filters"></div>
+      <input id="find" type="search" placeholder="Find a person or question" aria-label="Find a person or question">
+    </div>
     <ul id="list"></ul>
+    <p class="after"><a href="/api/audit.csv" id="audit">Download the full record (CSV)</a></p>
   </section>
   <section id="sheet" aria-live="polite" aria-label="Details"></section>
 </main>
@@ -107,136 +166,328 @@ textarea { width: 100%; min-height: 190px; line-height: 1.45; resize: vertical; 
 <main id="docs" hidden>
   <div class="cols">
     <section>
-      <select id="doc" aria-label="Document"></select>
-      <textarea id="text" aria-label="Document text" spellcheck="false"></textarea>
-      <div class="actions" style="margin-top:10px">
-        <button class="solid" id="preview">Check who this affects</button>
-        <button class="plain" id="save">Publish this edit</button>
+      <div class="actions pick">
+        <select id="doc" aria-label="Document"></select>
+        <button class="plain" id="add">Add files</button>
+        <button class="plain" id="remove">Remove</button>
       </div>
+      <textarea id="text" aria-label="Document text" spellcheck="false"></textarea>
     </section>
-    <section id="impact" aria-live="polite"><p class="empty">Change the text, then check it. You will see which past answers the edit would break before anyone reads it.</p></section>
+    <section aria-live="polite">
+      <div id="staged"></div>
+      <div class="actions" id="go">
+        <button class="solid" id="preview">Check who this affects</button>
+        <button class="plain" id="save">Publish</button>
+        <button class="plain" id="discard">Discard changes</button>
+      </div>
+      <div id="impact"></div>
+    </section>
   </div>
 </main>
+
+<main id="messages" hidden>
+  <section>
+    <div class="actions" id="send-bar"></div>
+    <div id="outbox"></div>
+  </section>
+</main>
+<main id="people" hidden><div class="folk" id="folk"></div></main>
+<input type="file" id="files" multiple hidden accept=".pdf,.docx,.md,.txt">
+<div id="drop" hidden>Drop files to add them</div>
 
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const TITLES = { corrected: "The answer changed", amended: "A new rule applies", withdrawn: "The source was removed" };
-let state = { answers: [], recalls: [], stats: {}, demo: {}, selected: null };
+const TITLES = { corrected: "The answer changed", amended: "A new rule applies", withdrawn: "The source was removed", answered: "We can answer this now" };
+const OPEN = ["pending", "approved"];
+let state = { answers: [], recalls: [], stats: {}, demo: {}, me: {}, selected: null, filter: "all" };
+let staged = {}, current = null, original = "";
 
-async function api(path, body) {
-  const headers = { "content-type": "application/json" };
-  let token = ""; try { token = sessionStorage.getItem("token") || ""; } catch {}
-  if (token) headers.authorization = "Bearer " + token;
-  const r = await fetch(path, body ? { method: "POST", headers, body: JSON.stringify(body) } : { headers });
-  if (r.status === 401) {
-    const t = window.prompt("This server needs an admin token to show answers and recalls.");
-    if (t) { try { sessionStorage.setItem("token", t); } catch {} return api(path, body); }
-  }
+/* ------------------------------------------------------------ talking to the server */
+async function api(path, body, raw) {
+  const headers = raw ? {} : { "content-type": "application/json" };
+  const r = await fetch(path, body ? { method: "POST", headers, body: raw ? body : JSON.stringify(body) } : { headers });
+  if (r.status === 401 && path !== "/api/login") { state.me = { name: null, accounts: true }; render(); }
+  if (path.endsWith(".csv") && r.ok) return r.blob();
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "The request failed (" + r.status + ").");
   return data;
 }
-async function guard(fn) { $("error").textContent = ""; try { await fn(); } catch (e) { $("error").textContent = e.message; } }
-const day = d => new Date(d + "T00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
+async function guard(fn, button, busy) {
+  $("error").textContent = "";
+  const label = button && button.innerHTML;
+  if (button) { button.disabled = true; if (busy) button.textContent = busy; }
+  try { await fn(); } catch (e) { $("error").textContent = e.message; }
+  finally { if (button) { button.disabled = false; if (busy && button.textContent === busy) button.innerHTML = label; } }
+}
+const day = d => new Date(typeof d === "number" ? d * 1000 : d + "T00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+const last = h => h.split(" > ").pop();
 
 async function refresh() {
-  const [answers, recalls, stats, demo] = await Promise.all([api("/api/answers"), api("/api/recalls"), api("/api/stats"), api("/api/demo")]);
+  state.me = await api("/api/me");
+  if (!state.me.name || state.me.must_change) return render();
+  const [answers, recalls, stats, demo] = await Promise.all([api("/api/answers"), api("/api/recalls"), api("/api/stats"), reviews() ? api("/api/demo") : {}]);
   Object.assign(state, { answers, recalls, stats, demo });
   render();
 }
-const recallFor = a => state.recalls.find(r => r.answer_id === a.id && r.state !== "rejected" && r.state !== "superseded");
+
+/* ------------------------------------------------------------ answers */
+const recallFor = a => state.recalls.filter(r => r.answer_id === a.id && OPEN.includes(r.state)).sort((x, y) => y.id - x.id)[0];
+const follower = a => state.answers.find(x => x.supersedes === a.id);
+const pending = a => (recallFor(a) || {}).state === "pending";
+const reviews = () => state.me.role !== "staff";
+const FILTERS = [["all", "All", () => true], ["review", "Needs review", a => reviews() && pending(a)], ["none", "Not answered", a => a.abstained && !recallFor(a)]];
 
 function render() {
-  const { stats, demo } = state;
+  const { stats, demo, me } = state, empty = !stats.rev;
+  const out = !me.name, renew = !out && (me.must_change || view === "renew"), shut = out || renew;
+  if (out) { state.answers = []; state.recalls = []; staged = {}; $("sheet").innerHTML = $("outbox").innerHTML = $("folk").innerHTML = $("list").innerHTML = $("doc").innerHTML = $("staged").innerHTML = $("impact").innerHTML = $("text").value = ""; original = ""; }
+  $("login").hidden = !out; $("renew").hidden = !renew; $("renew-back").hidden = !!me.must_change;
+  $("me").hidden = out || me.via !== "session"; $("my-name").textContent = me.name || "";
+  document.querySelectorAll("nav button").forEach(b => b.hidden = shut || (b.dataset.view !== "answers" && !reviews()) || (b.dataset.view === "people" && (me.role !== "admin" || me.via === "open")));
+  $("welcome").hidden = shut || !empty || view !== "answers" || !reviews();
+  $("answers").hidden = shut || (empty && reviews()) || view !== "answers";
+  $("docs").hidden = shut || view !== "docs"; $("messages").hidden = shut || view !== "messages"; $("people").hidden = shut || view !== "people";
+  $("audit").hidden = !reviews(); $("asker").hidden = me.via === "session"; $("outside").hidden = !stats.sends_out;
+  if (shut) { $("next").hidden = true; $("status").textContent = "Answers that get corrected when your documents change."; return; }
   const parts = [];
-  if (demo.active) parts.push("The assistant is reading the handbook as of " + day(demo.current) + ".");
-  parts.push(stats.pending ? plural(stats.pending, "past answer needs", "past answers need") + " to be taken back."
-    : stats.in_service ? "All " + stats.in_service + " answers in service still match the documents." : "No answers yet.");
-  if (stats.approved) parts.push(plural(stats.approved, "correction is", "corrections are") + " ready to send.");
+  if (!reviews()) parts.push(empty ? "There are no documents to ask about yet." : "Ask a question. If the documents change and your answer goes wrong, the correction shows up here.");
+  else if (empty) parts.push("Answers that get corrected when your documents change.");
+  else {
+    if (demo.active) parts.push("The assistant is reading the handbook as of " + day(demo.current) + ".");
+    parts.push(stats.pending ? plural(stats.pending, "past answer needs", "past answers need") + " your review."
+      : stats.in_service ? "All " + stats.in_service + " answers people rely on still match the documents." : "Nobody has asked anything yet.");
+  }
   $("status").textContent = parts.join(" ");
+  $("unsent").textContent = stats.undelivered ? "(" + stats.undelivered + ")" : "";
   $("next").hidden = !demo.next;
   if (demo.next && !$("next").disabled) $("next").textContent = "Publish the " + day(demo.next) + " edition";
+
+  const shown = state.answers.filter(a => !follower(a));
+  $("filters").innerHTML = FILTERS.filter(f => f[0] !== "review" || reviews()).map(([id, name, test]) =>
+    `<button data-filter="${id}" aria-pressed="${state.filter === id}">${name} <span>${shown.filter(test).length}</span></button>`).join("");
+  const words = $("find").value.toLowerCase().trim();
   const order = a => { const r = recallFor(a); return !r ? 2 : r.state === "pending" ? 0 : 1; };
-  const rows = [...state.answers].sort((a, b) => order(a) - order(b) || b.id - a.id);
+  const score = a => (recallFor(a) || {}).score || 0;
+  const rows = shown.filter(FILTERS.find(f => f[0] === state.filter)[2])
+    .filter(a => !words || (a.asker + " " + a.question + " " + a.answer).toLowerCase().includes(words))
+    .sort((a, b) => order(a) - order(b) || score(b) - score(a) || b.id - a.id);
   $("list").innerHTML = rows.map(a => {
     const r = recallFor(a);
-    const note = a.abstained ? "Not answered, nothing found" : !r ? "Still correct" : r.state === "approved" ? "Correction approved" : TITLES[r.verdict];
+    const note = r ? (r.state === "approved" ? "Correction approved" : TITLES[r.verdict]) : a.abstained ? "Not answered yet" : a.supersedes ? ((state.answers.find(x => x.id === a.supersedes) || {}).abstained ? "Answered later, and correct now" : "Corrected, and correct now") : a.status === "under_recall" ? "Being checked after a document change" : "Still correct";
     return `<li class="${r ? r.verdict : ""}"><button class="row" data-id="${a.id}" aria-pressed="${a.id === state.selected}">
       <span class="flag"></span><span class="body"><span class="who">${esc(a.asker)}</span> asked: ${esc(a.question)}<small>${note}</small></span></button></li>`;
-  }).join("");
+  }).join("") || `<li class="nothing">${state.answers.length ? state.filter === "review" && !words ? "Nothing left to review." : "Nothing here matches." : "Questions people ask will be listed here."}</li>`;
   sheet();
+}
+
+function basis(a) {
+  const seen = new Set();
+  return a.evidence.filter(e => !seen.has(e.sentence) && seen.add(e.sentence)).map(e =>
+    `<blockquote>${esc(e.sentence.replace(/^\s*[-*+]\s+/, ""))}</blockquote><p class="src">${esc(e.doc)}, under “${esc(last(e.heading))}”</p>`).join("");
+}
+function earlier(a) {
+  const old = state.answers.find(x => x.id === a.supersedes), r = old && recallFor(old);
+  return !old ? "" : `<div><h3>Before that</h3>${old.abstained ? `<p class="said">We had no answer.</p>` : `<p class="said"><del>${esc(old.answer)}</del></p>`}
+    ${r ? `<p class="src">Updated on ${day(r.decided)} by ${esc(r.reviewer)}. ${esc(r.reason)}</p>` : ""}</div>`;
 }
 
 function sheet() {
   const a = state.answers.find(x => x.id === state.selected);
   if (!a) {
-    $("sheet").innerHTML = `<p class="empty">${state.answers.length ? "Pick an answer to see what it was based on. Then publish the next edition of the handbook and watch which ones go bad." : "Ask a question to start the record."}</p>`;
+    $("sheet").innerHTML = `<p class="empty">${!state.answers.length ? "Ask a question. The answer will show the exact text it came from."
+      : state.demo.next ? "Pick an answer to see what it was based on. Then publish the next edition of the handbook and watch which ones go bad."
+      : "Pick an answer to see what it was based on."}</p>`;
     return;
   }
   const r = recallFor(a);
-  const src = a.evidence.map(e => `<p class="src">${esc(e.doc)}, under “${esc(e.heading.split(" > ").pop())}”</p>`).filter((x, i, all) => all.indexOf(x) === i).join("");
   if (!r) {
-    $("sheet").innerHTML = `<h2 class="signal ${a.abstained ? "" : "current"}">${a.abstained ? "Not answered" : "Still correct"}</h2><div class="inner">
-      <p class="q">${esc(a.question)}</p><div><h3>We told ${esc(a.asker)}</h3><p class="said">${esc(a.answer)}</p>${src}</div></div>`;
+    $("sheet").innerHTML = `<h2 class="signal ${a.abstained || a.status === "under_recall" ? "" : "current"}">${a.abstained ? "Not answered yet" : a.status === "under_recall" ? "Being checked" : "Still correct"}</h2><div class="inner">
+      <p class="q">${esc(a.question)}</p><div><h3>We told ${esc(a.asker)}</h3><p class="said">${esc(a.answer)}</p></div>
+      ${a.abstained ? `<p class="src">This question is checked again every time you publish. If a document answers it later, you can tell ${esc(a.asker)}.</p>`
+        : `<div><h3>Based on</h3>${basis(a)}</div>`}${earlier(a)}</div>`;
     return;
   }
-  const same = r.verdict === "amended";
+  const fresh = r.new_evidence ? `<p class="said gap"><ins>${esc(r.new_evidence)}</ins></p><p class="src">${esc(r.new_doc)}</p>` : "";
   $("sheet").innerHTML = `<h2 class="signal ${r.verdict}">${TITLES[r.verdict]}</h2><div class="inner">
     <p class="q">${esc(a.question)}</p>
     <div><h3>We told ${esc(a.asker)}</h3><p class="said">${esc(a.answer)}</p></div>
     <div><h3>What happened in the document</h3>
-      <p class="said">${same ? esc(r.old_evidence) : `<del>${esc(r.old_evidence)}</del>`}</p>
-      ${r.new_evidence ? `<p class="said" style="margin-top:8px"><ins>${esc(r.new_evidence)}</ins></p><p class="src">${esc(r.new_doc)}</p>` : ""}
-      <p class="src">${esc(r.reason)} Recall score ${r.score.toFixed(2)}.</p></div>
+      ${r.old_evidence ? `<p class="said">${r.verdict === "amended" ? esc(r.old_evidence) : `<del>${esc(r.old_evidence)}</del>`}</p>` : ""}${fresh}
+      <p class="src">${esc(r.reason)}${r.verdict === "answered" ? "" : ` Recall score ${r.score.toFixed(2)}.`}</p></div>
     <div><h3>Message to ${esc(a.asker)}</h3>${r.state === "pending"
       ? `<textarea id="notice" aria-label="Message">${esc(r.notice)}</textarea>`
-      : `<p class="said" style="white-space:pre-wrap">${esc(r.notice)}</p>`}</div>
-    ${r.state === "pending" ? `<div class="actions"><button class="solid" id="approve">Approve correction</button><button class="plain" id="reject">The old answer is still right</button></div>`
-      : `<p class="src">Approved by ${esc(r.reviewer)}. It is waiting in the outbox.</p>`}</div>`;
+      : `<p class="said pre">${esc(r.notice)}</p>`}</div>
+    ${r.state === "pending" ? `<div class="actions"><button class="solid" id="approve">Approve message</button><button class="plain" id="reject">${r.verdict === "answered" ? "Don't send this" : "The old answer is still right"}</button></div>`
+      : `<p class="src">Approved by ${esc(r.reviewer)}. ${reviews() ? "It is in Messages." : ""}</p>`}</div>`;
   if (r.state !== "pending") return;
-  const decide = approve => guard(async () => {
+  const decide = (approve, b) => guard(async () => {
     await api(`/api/recalls/${r.id}/decision`, { approve, reviewer: "Reviewer", notice: approve ? $("notice").value : null });
     await refresh();
-  });
-  $("approve").onclick = () => decide(true);
-  $("reject").onclick = () => decide(false);
+    const next = state.answers.find(x => x.supersedes === a.id);
+    if (next) { state.selected = next.id; render(); }
+  }, b);
+  $("approve").onclick = e => decide(true, e.target);
+  $("reject").onclick = e => decide(false, e.target);
 }
 
 $("list").onclick = e => { const b = e.target.closest(".row"); if (!b) return; state.selected = +b.dataset.id; render();
   if (innerWidth <= 900) $("sheet").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+$("filters").onclick = e => { const b = e.target.closest("button"); if (b) { state.filter = b.dataset.filter; render(); } };
+$("find").oninput = render;
 $("ask").onsubmit = e => { e.preventDefault(); guard(async () => {
-  const a = await api("/api/ask", { question: $("question").value, asker: $("asker").value || "Guest" });
-  $("question").value = ""; state.selected = a.id; await refresh(); }); };
+  const a = await api("/api/ask", { question: $("question").value, asker: $("asker").value.trim() || "Guest" });
+  $("question").value = ""; $("find").value = ""; state.filter = "all"; state.selected = a.id; await refresh(); }, $("ask-go"), "Reading"); };
 $("next").onclick = () => guard(async () => {
-  const b = $("next"); b.disabled = true; b.textContent = "Checking every past answer";
-  try { const r = await api("/api/demo/next", {}); if (r.recalls.length) state.selected = r.recalls[0].answer_id; }
-  finally { b.disabled = false; }
-  await refresh(); });
+  const r = await api("/api/demo/next", {}); staged = {}; if (r.recalls.length) state.selected = r.recalls[0].answer_id;
+  state.filter = "all"; go("answers"); $("next").disabled = false; await refresh(); }, $("next"), "Checking every past answer");
+$("audit").onclick = e => { e.preventDefault(); guard(async () => {
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(await api("/api/audit.csv")), download: "recall-notice-audit.csv" });
+  link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }); };
 
-const show = docs => { $("docs").hidden = !docs; $("answers").hidden = docs;
-  $("tab-docs").setAttribute("aria-current", docs); $("tab-answers").setAttribute("aria-current", !docs); };
-$("tab-answers").onclick = () => { show(false); guard(refresh); };
-$("tab-docs").onclick = () => guard(async () => { show(true);
-  const keep = $("doc").value, list = await api("/api/documents");
-  $("doc").innerHTML = list.map(d => `<option>${esc(d.doc)}</option>`).join("");
+/* ------------------------------------------------------------ views */
+let view = "answers";
+function go(name) {
+  view = name;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.view === name));
+  render();
+}
+document.querySelector("nav").onclick = e => { const b = e.target.closest("button"); if (b) guard(async () => {
+  $("folk").innerHTML = ""; go(b.dataset.view); await refresh(); if (view === "docs") await listDocs(); if (view === "messages") await outbox(); if (view === "people") await people(); }); };
+
+/* ------------------------------------------------------------ documents */
+async function listDocs() {
+  const docs = (await api("/api/documents")).map(d => d.doc);
+  const all = [...new Set([...docs, ...Object.keys(staged)])].sort();
   const cited = state.answers.flatMap(a => a.evidence.map(e => e.doc));
-  $("doc").value = keep || cited.find(d => list.some(x => x.doc === d)) || (list[0] || {}).doc; await load(); });
-const load = async () => { if ($("doc").value) $("text").value = (await api("/api/documents/" + $("doc").value.split("/").map(encodeURIComponent).join("/"))).text; };
-$("doc").onchange = () => guard(load);
-const edit = path => guard(async () => {
-  $("impact").innerHTML = `<p class="empty">Checking every past answer.</p>`;
-  let r; try { r = await api(path, { changes: { [$("doc").value]: $("text").value }, label: path.endsWith("publish") ? "Edited " + $("doc").value : "" }); }
-  catch (e) { $("impact").innerHTML = ""; throw e; }
-  const done = path.endsWith("publish");
-  $("impact").innerHTML = `<p class="q" style="margin-bottom:14px">${r.recalls.length
-    ? plural(r.recalls.length, "past answer", "past answers") + (done ? " now " : " would ") + (done ? (r.recalls.length === 1 ? "needs" : "need") : "need") + " a recall"
-    : "No past answer is affected"}</p>` + r.recalls.map(x => `<div class="hit ${x.verdict}"><div class="flag"></div><div><p><span class="who">${esc(x.asker)}</span> asked: ${esc(x.question)}</p>
-      <p class="src">${x.verdict === "amended" ? "" : `<del>${esc(x.old_evidence)}</del><br>`}${x.new_evidence ? `<ins>${esc(x.new_evidence)}</ins>` : ""}</p></div></div>`).join("");
-  if (done) await refresh(); });
-$("preview").onclick = () => edit("/api/preview");
-$("save").onclick = () => edit("/api/publish");
+  if (!all.includes(current)) current = cited.find(d => all.includes(d)) || all[0] || null;
+  $("doc").innerHTML = all.map(d => `<option value="${esc(d)}">${esc(d)}${d in staged ? (staged[d] === null ? " (removing)" : docs.includes(d) ? " (edited)" : " (new)") : ""}</option>`).join("");
+  $("doc").value = current; $("doc").hidden = $("remove").hidden = $("text").hidden = !all.length;
+  await load(docs); showStaged();
+}
+async function load(docs) {
+  if (!current) return;
+  original = !docs || docs.includes(current) ? (await api("/api/documents/" + current.split("/").map(encodeURIComponent).join("/")).catch(() => ({ text: null }))).text : null;
+  const s = staged[current];
+  $("text").value = s === undefined ? original : s ?? original ?? "";
+  $("text").disabled = s === null; $("remove").textContent = s === null ? "Keep it" : "Remove";
+}
+function showStaged() {
+  const names = Object.keys(staged);
+  $("go").hidden = !names.length;
+  $("staged").innerHTML = names.length ? `<p class="q">${plural(names.length, "document", "documents")} changed, not published yet</p><ul class="names">${names.map(n => `<li>${esc(n)}${staged[n] === null ? ", to be removed" : ""}</li>`).join("")}</ul>`
+    : $("impact").innerHTML ? "" : `<p class="empty">Edit the text, or add a newer version of a file with the same name. Before you publish, check which past answers the change would break.</p>`;
+}
+$("doc").onchange = () => { current = $("doc").value; guard(listDocs); };
+$("text").oninput = () => { if ($("text").value === original) delete staged[current]; else staged[current] = $("text").value; $("impact").innerHTML = ""; showStaged(); };
+$("remove").onclick = () => guard(async () => {
+  if (staged[current] === null || (current in staged && original === null)) delete staged[current]; else staged[current] = null;
+  $("impact").innerHTML = ""; await listDocs(); });
+$("discard").onclick = () => { staged = {}; $("impact").innerHTML = ""; guard(listDocs); };
+$("add").onclick = $("first-files").onclick = () => $("files").click();
+$("demo").onclick = () => guard(async () => { await api("/api/demo/start", {}); await refresh(); }, $("demo"), "Loading eight years of edits");
+
+async function addFiles(files) {
+  const failed = [];
+  go("docs");
+  $("impact").innerHTML = `<p class="empty">Reading ${plural(files.length, "file", "files")}.</p>`;
+  for (const f of files) {
+    try { const d = await api("/api/convert?name=" + encodeURIComponent(f.name), f, true);
+      const same = [...$("doc").options].map(o => o.value).filter(v => v.split("/").pop() === d.name);
+      current = same.length === 1 ? same[0] : d.name; staged[current] = d.text; }
+    catch (e) { failed.push(e.message); }
+  }
+  $("impact").innerHTML = "";
+  await refresh(); await listDocs();
+  if (failed.length) $("error").textContent = failed.join(" ");
+}
+$("files").onchange = () => { const f = [...$("files").files]; $("files").value = ""; if (f.length) guard(async () => { await listDocs(); await addFiles(f); }); };
+let depth = 0;
+const hasFiles = e => [...(e.dataTransfer || {}).types || []].includes("Files");
+addEventListener("dragenter", e => { if (hasFiles(e)) { depth++; $("drop").hidden = false; } });
+addEventListener("dragleave", e => { if (hasFiles(e) && --depth <= 0) { depth = 0; $("drop").hidden = true; } });
+addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
+addEventListener("drop", e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; $("drop").hidden = true;
+  const f = [...e.dataTransfer.files]; if (f.length) guard(async () => { await listDocs(); await addFiles(f); }); });
+
+const send = (path, button, busy) => guard(async () => {
+  const done = path.endsWith("publish"), names = Object.keys(staged), first = !state.answers.length;
+  const r = await api(path, { changes: staged, label: done ? "Changed " + (names.length === 1 ? names[0].slice(-100) : names.length + " documents") : "" });
+  const need = r.recalls.filter(x => x.verdict !== "answered").length, can = r.recalls.length - need;
+  const lines = [need ? plural(need, "past answer", "past answers") + (done ? (need === 1 ? " needs" : " need") : " would need") + " a correction" : first ? "You can ask questions now" : "No past answer breaks"];
+  if (can) lines.push(plural(can, "open question", "open questions") + (done ? " can now be answered" : " could now be answered"));
+  if (done) { staged = {}; await refresh(); await listDocs(); }
+  $("impact").innerHTML = `<p class="q gap">${done ? "Published. " : ""}${lines.join(". ")}.</p>` + r.recalls.map(x => `<div class="hit ${x.verdict}"><div class="flag"></div><div><p><span class="who">${esc(x.asker)}</span> asked: ${esc(x.question)}</p>
+    <p class="src">${x.old_evidence && x.verdict !== "amended" ? `<del>${esc(x.old_evidence)}</del><br>` : ""}${x.new_evidence ? `<ins>${esc(x.new_evidence)}</ins>` : ""}</p></div></div>`).join("")
+    + (done ? `<div class="actions"><button class="solid" id="to-answers">${r.recalls.length ? "Review them" : "Ask a question"}</button></div>` : "");
+  showStaged();
+  if (done) $("to-answers").onclick = () => { state.filter = r.recalls.length ? "review" : "all"; if (r.recalls.length) state.selected = r.recalls[0].answer_id; go("answers"); };
+}, button, busy);
+$("preview").onclick = e => send("/api/preview", e.target, "Checking every past answer");
+$("save").onclick = e => send("/api/publish", e.target, "Publishing");
+addEventListener("beforeunload", e => { if (Object.keys(staged).length) e.preventDefault(); });
+
+/* ------------------------------------------------------------ messages */
+async function outbox() {
+  const all = await api("/api/outbox"), waiting = all.filter(m => !m.delivered).length;
+  $("send-bar").innerHTML = !waiting ? "" : state.stats.can_deliver ? `<button class="solid" id="deliver">Send ${plural(waiting, "message", "messages")}</button>`
+    : `<p class="src">Automatic sending is off. Copy each message, or connect another tool with a webhook. The README shows how.</p>`;
+  if ($("deliver")) $("deliver").onclick = e => guard(async () => { await api("/api/outbox/deliver", {}); await refresh(); await outbox(); }, e.target, "Sending");
+  $("outbox").innerHTML = all.map(m => `<article class="hit ${m.verdict}"><div class="flag"></div><div><p><span class="who">${esc(m.recipient)}</span>, ${day(m.created)}${m.delivered ? ", sent" : ""}</p>
+    <p class="said pre gap">${esc(m.body)}</p><button class="plain gap" data-copy="${m.id}">Copy message</button></div></article>`).join("")
+    || `<p class="empty">Approved messages appear here, ready to send.</p>`;
+  $("outbox").onclick = e => { const b = e.target.closest("[data-copy]"); if (!b) return;
+    navigator.clipboard.writeText(all.find(m => m.id === +b.dataset.copy).body).then(() => { b.textContent = "Copied"; }, () => { $("error").textContent = "The browser blocked copying. Select the text and copy it yourself."; }); };
+}
+
+/* ------------------------------------------------------------ signing in and people */
+$("login-form").onsubmit = e => { e.preventDefault(); guard(async () => {
+  try { await api("/api/login", { name: $("login-name").value, password: $("login-pass").value }); } finally { $("login-pass").value = ""; }
+  go("answers"); await refresh(); }, $("login-go"), "Signing in"); };
+$("sign-out").onclick = () => guard(async () => { await api("/api/logout", {}); staged = {}; location.reload(); });
+$("my-password").onclick = () => go("renew");
+$("renew-back").onclick = () => go("answers");
+$("renew-form").onsubmit = e => { e.preventDefault(); guard(async () => {
+  await api("/api/password", { current: $("renew-old").value, new: $("renew-new").value });
+  $("renew-form").reset(); view = "answers"; await refresh(); go("answers"); }, $("renew-go"), "Saving"); };
+
+const ROLES = { staff: "Staff: ask, and see their own answers", reviewer: "Reviewer: also documents and corrections", admin: "Admin: also people and erasing" };
+const options = sel => Object.entries(ROLES).map(([k, t]) => `<option value="${k}"${k === sel ? " selected" : ""}>${t}</option>`).join("");
+const newPassword = `<label>Password, 12 characters or more <input id="p-pass" type="password" autocomplete="new-password" required minlength="12" maxlength="200"></label>`;
+async function people() {
+  const first = !state.me.accounts, users = await api("/api/users"), log = await api("/api/events");
+  $("folk").innerHTML = `<section>
+    <div class="block"><h2>${first ? "Turn on sign-in" : "Add someone"}</h2>
+      ${first ? `<p class="said">Right now only this computer can open this page, and nobody signs in. Create an admin account to require sign-in and let you add other people.</p>` : ""}
+      <form class="form gap" id="p-form"><label>${first ? "Your name" : "Name or email"} <input id="p-name" autocomplete="off" required maxlength="120"></label>
+        ${first ? "" : `<label>Role <select id="p-role">${options("staff")}</select></label>`}${newPassword}
+        <button class="solid" id="p-go">${first ? "Turn on sign-in" : "Add"}</button></form>
+      ${first ? "" : `<p class="src gap">They choose their own password the first time they sign in.</p>`}</div>
+    <div class="block"><h2>Erase a person's answers</h2><p class="said">Deletes every question they asked, the answers and the messages to them. This cannot be undone.</p>
+      <form class="form gap" id="e-form"><label>Name, as it appears in the answers <input id="e-name" autocomplete="off" required maxlength="120"></label><button class="plain" id="e-go">Erase</button></form><p class="src gap" id="e-done" role="status"></p></div>
+  </section><section>
+    ${users.length ? `<div class="block"><h2>Accounts</h2><ul class="lines">${users.map(u => `<li data-name="${esc(u.name)}"><span class="who">${esc(u.name)}</span>
+      <select aria-label="Role of ${esc(u.name)}">${["staff", "reviewer", "admin"].map(k => `<option${k === u.role ? " selected" : ""}>${k}</option>`).join("")}</select>
+      <button data-do="password">Reset password</button><button data-do="remove">Remove</button></li>`).join("")}</ul></div>` : ""}
+    <div class="block"><h2>Activity</h2><ul class="lines log">${log.map(x => `<li><b>${esc(x.who)}</b> ${esc(x.what)}${x.detail ? ": " + esc(x.detail) : ""} <small>${new Date(x.at * 1000).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })}</small></li>`).join("") || `<li><small>Sign-ins, publishing, approvals and downloads are listed here.</small></li>`}</ul></div></section>`;
+  $("p-form").onsubmit = e => { e.preventDefault(); guard(async () => {
+    const name = $("p-name").value, password = $("p-pass").value;
+    await api("/api/users", { name, password, role: first ? "admin" : $("p-role").value });
+    if (first) await api("/api/login", { name, password });
+    await refresh(); await people(); }, $("p-go"), "Saving"); };
+  $("e-form").onsubmit = e => { e.preventDefault(); const name = $("e-name").value.trim();
+    if (!confirm(`Permanently erase everything ${name} asked?`)) return;
+    guard(async () => { const d = await api("/api/erase", { name }); await refresh(); await people();
+      $("e-done").textContent = d.erased ? plural(d.erased, "answer", "answers") + " erased." : "Nothing is stored under that name."; }, $("e-go"), "Erasing"); };
+}
+$("folk").onchange = e => { const li = e.target.closest("li[data-name]"); if (li) guard(async () => {
+  try { await api("/api/users/change", { name: li.dataset.name, role: e.target.value }); } finally { await refresh(); if (state.me.role === "admin") await people(); else go("answers"); } }); };
+$("folk").onclick = e => { const b = e.target.closest("[data-do]"); if (!b) return; const li = b.closest("li"), name = li.dataset.name;
+  if (b.dataset.do === "remove") { if (confirm(`Remove ${name}'s account? Their past answers stay until you erase them.`)) guard(async () => { await api("/api/users/remove", { name }); await refresh(); if (state.me.name) await people(); }); return; }
+  b.outerHTML = `<form class="actions"><input type="password" aria-label="New password for ${esc(name)}" placeholder="New password" required minlength="12" maxlength="200" autocomplete="new-password"><button>Save</button></form>`;
+  const f = li.querySelector("form"); f.querySelector("input").focus();
+  f.onsubmit = x => { x.preventDefault(); guard(async () => { await api("/api/users/change", { name, password: f.querySelector("input").value }); await refresh(); if (state.me.name && !state.me.must_change) await people(); }); }; };
 guard(refresh);
 </script>
 </body>

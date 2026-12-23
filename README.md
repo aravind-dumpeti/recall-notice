@@ -75,14 +75,51 @@ The first start takes a minute or two while the handbook is indexed. Or use Dock
 
 ### Use your own documents
 
+Run `recall-notice serve` without `--demo`, open the page and drop in your files. PDF, Word, Markdown and text files work. To update a document, add the new version with the same file name.
+
+| You can | What happens |
+|---|---|
+| Ask a question | The answer shows the exact sentence it came from. If nothing covers it, the system says so. |
+| Change a document | Before publishing, you see whose past answers would break. |
+| Review | Edit, approve or reject each message. An approved correction is watched too, in case the rule changes again. |
+| Add missing information | People who asked earlier and got no answer are listed, with a message ready for them. |
+| Keep a record | Download every answer, its source and any correction as a CSV file. |
+
+The same from the command line:
+
 ```bash
-recall-notice publish my-docs/                       # a folder of .md or .txt files
+recall-notice publish my-docs/
 recall-notice ask "How long is the refund window?" --as priya@example.com
 recall-notice check my-docs/                         # dry run after editing: whose answers would break?
 recall-notice publish my-docs/ && recall-notice recalls
+recall-notice audit record.csv
 ```
 
-`check --fail-on-recall` exits with an error when an edit would break past answers, so it can guard a docs repository in CI.
+`check --fail-on-recall` exits with an error when an edit would break past answers, so it can guard a docs repository in CI. Scanned PDFs need text recognition (OCR) first.
+
+### Send corrections automatically
+
+Set `RECALL_NOTICE_WEBHOOK` to a URL and a send button appears under Messages. Each approved message is posted there as `{"to": "...", "text": "..."}`, which tools such as Zapier or your own script can turn into an email or chat message.
+
+### Use it with other people
+
+Out of the box only your own computer can open the page. To let others in, open **People** and create an admin account, which turns sign-in on. Then add people in one of three roles:
+
+| Role | Can do |
+|---|---|
+| Staff | Ask questions. See only their own answers and approved corrections. |
+| Reviewer | Also change documents, see everyone's answers, approve corrections and download the record. |
+| Admin | Also manage accounts, read the activity log and erase a person's data. |
+
+Other computers need HTTPS. The simplest way is a proxy such as [Caddy](https://caddyserver.com) on the same machine, pointed at `127.0.0.1:8000`. If you have a certificate, use `recall-notice serve --host 0.0.0.0 --certfile cert.pem --keyfile key.pem`. The server refuses to open to the network while there are no accounts.
+
+```bash
+recall-notice user add "Aravind" --role admin      # the same from the command line
+recall-notice erase --person "Sam"                 # delete everything one person asked
+recall-notice erase --older-than 365               # delete answers older than a year
+```
+
+What is protected, what is not, and what to check before real use: [SECURITY.md](SECURITY.md).
 
 ### Use an LLM
 
@@ -90,13 +127,13 @@ recall-notice publish my-docs/ && recall-notice recalls
 export RECALL_NOTICE_LLM=ollama RECALL_NOTICE_LLM_MODEL=llama3.2
 ```
 
-`openai` (or any compatible server) and `anthropic` also work. See [.env.example](.env.example). Interactive API docs are at `/docs`.
+`openai` (or any compatible server) and `anthropic` also work. See [.env.example](.env.example). With `openai` or `anthropic`, questions and the passages used to answer them are sent to that company. The page tells people so. Set `RECALL_NOTICE_DOCS=1` to serve the API description at `/openapi.json`.
 
 ## Test it
 
 ```bash
 pip install -e ".[dev]"
-pytest                               # 31 tests, about a second, no downloads
+pytest                               # 73 tests, under a minute, no downloads
 python benchmark/evaluate.py         # reproduces the results table, about 6 minutes on 2 CPU cores
 ```
 
@@ -105,8 +142,8 @@ python benchmark/evaluate.py         # reproduces the results table, about 6 min
 - One public handbook in English. Results may differ on contracts, medical text or tables.
 - An AI assistant wrote the benchmark questions and labels before the engine existed. A script checks each quote against the real text, but no second person has reviewed the labels.
 - By default answers are quoted sentences, which can miss context. The reviewer can edit every message.
-- Checking 191 past answers against one release took 82 seconds on 2 CPU cores. Vector search is brute force, which suits thousands of passages, not millions.
-- The admin token is a single shared secret. Put real sign-in in front of it before using it at work.
+- Checking 191 past answers against one release took 82 seconds on 2 CPU cores. Checks run when you publish, so a large history takes a while. Vector search is brute force, which suits thousands of passages, not millions.
+- Security has been tested by its author and an AI assistant, not by an independent tester. There is no single sign-on, two-factor sign-in or per-document permission. See [SECURITY.md](SECURITY.md).
 
 ## Related work
 

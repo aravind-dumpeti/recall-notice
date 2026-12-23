@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import csv
+import hashlib
+import hmac
+import io
+import json
 import os
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -12,7 +18,9 @@ from .generate import generator_from_env, tidy
 from .models import load_models
 from .recall import Finding, RecallEngine, ReleaseDiff
 from .retrieve import Index
+from .security import is_loopback
 from .store import Store
+from .text import normalise
 
 
 class RecallNotice:
@@ -97,6 +105,11 @@ class RecallNotice:
         if answers and (diff.added or diff.removed):
             index = self._build(after)
             for a in answers:
+                if a["abstained"]:
+                    item = self._now_answerable(a, diff, index)
+                    if item:
+                        out.append(item)
+                    continue
                 finding = self.engine.decide(a["question"], a["evidence"], diff, index)
                 if finding.verdict != "clear":
                     out.append(self._recall_item(a, finding, index))
@@ -109,6 +122,33 @@ class RecallNotice:
             "recalls": out,
             "seconds": round(time.perf_counter() - t0, 2),
         }
+
+    def _now_answerable(self, a: dict, diff: ReleaseDiff, index: Index) -> dict | None:
+        """Someone asked, we had nothing, and this edit added the answer. Only new text counts as a reason."""
+        hits = index.search(a["question"])
+        if not any(normalise(s) in diff.added_keys for h in hits for s in h.chunk.sentences):
+            return None
+        draft = self.generator.generate(a["question"], hits)
+        fresh = [e for e in draft.evidence if normalise(e.sentence) in diff.added_keys]
+        if draft.abstained or not fresh:
+            return None
+        item = {
+            "answer_id": a["id"],
+            "question": a["question"],
+            "asker": a["asker"],
+            "old_answer": a["answer"],
+            "verdict": "answered",
+            "score": 0.0,
+            "trigger": "percolation",
+            "reason": "Nothing covered this question before. This edit added the answer.",
+            "old_evidence": "",
+            "new_evidence": tidy(fresh[0].sentence),
+            "new_doc": fresh[0].doc,
+            "new_answer": draft.text,
+            "follow_up": [e.dict() for e in draft.evidence],
+        }
+        item["notice"] = write_notice(item)
+        return item
 
     def _recall_item(self, a: dict, f: Finding, index: Index) -> dict:
         draft = self.generator.generate(a["question"], index.search(a["question"]))
@@ -138,8 +178,37 @@ class RecallNotice:
             "new_answer": new_answer,
         }
         item["moves"] = f.moved_to
+        item["follow_up"] = [e.dict() for e in draft.evidence]
+        if f.verdict == "amended":  # still resting on the old text, plus the new rule
+            heading = f.detail.get("added_heading", "")
+            rule = {"doc": f.new_doc, "heading": heading, "sentence": f.new, "chunk_id": "", "score": 0.0}
+            item["follow_up"] = [*a["evidence"], rule]
+        elif f.verdict == "withdrawn":
+            item["follow_up"] = []
         item["notice"] = write_notice(item)
         return item
+
+    # ------------------------------------------------------------------ audit
+    def audit_csv(self) -> str:
+        """Everything the assistant said, what it relied on, and what became of it."""
+        latest = {}
+        for r in sorted(self.store.recalls(), key=lambda r: r["id"]):
+            latest[r["answer_id"]] = r
+        labels = {r["rev"]: r["label"] for r in self.store.releases()}
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["asked_at_utc", "person", "question", "answer", "documents_version", "sources", "status",
+                    "what_happened", "correction", "reviewer"])  # fmt: skip
+        for a in reversed(self.store.answers()):
+            r = latest.get(a["id"], {})
+            sources = "; ".join(dict.fromkeys(f"{e['doc']}: {e.get('was', e['sentence'])}" for e in a["evidence"]))
+            status = "not answered" if a["abstained"] and a["status"] == "current" else a["status"].replace("_", " ")
+            when = time.strftime("%Y-%m-%d %H:%M", time.gmtime(a["created"]))
+            row = [when, a["asker"], a["question"], a["answer"], labels.get(a["rev"], ""), sources, status,
+                   r.get("reason", ""), r.get("notice", "") if r.get("state") == "approved" else "",
+                   r.get("reviewer") or ""]  # fmt: skip
+            w.writerow([_plain_cell(c) for c in row])
+        return buf.getvalue()
 
     # ------------------------------------------------------------------ review
     def decide(self, recall_id: int, approve: bool, reviewer: str, notice: str | None = None) -> dict:
@@ -151,12 +220,23 @@ class RecallNotice:
         pending = [m for m in self.store.outbox() if not m["delivered"]]
         if not url:
             return {"sent": 0, "waiting": len(pending), "note": "no webhook configured; notices stay in the outbox"}
-        sent = []
+        target = urlsplit(url)
+        if target.scheme != "https" and not (target.scheme == "http" and is_loopback(target.hostname or "")):
+            raise ValueError("the webhook address must start with https, because messages name people")
+        secret, sent = os.environ.get("RECALL_NOTICE_WEBHOOK_SECRET", ""), []
         for m in pending:
-            httpx.post(url, json={"to": m["recipient"], "text": m["body"]}, timeout=15).raise_for_status()
+            body = json.dumps({"to": m["recipient"], "text": m["body"]}).encode()
+            headers = {"content-type": "application/json"}
+            if secret:  # lets the receiver check that a message really came from here
+                headers["x-recall-notice-signature"] = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+            httpx.post(url, content=body, headers=headers, timeout=15).raise_for_status()
             self.store.mark_delivered([m["id"]])
             sent.append(m["id"])
         return {"sent": len(sent), "waiting": 0}
+
+    def sends_out(self) -> bool:
+        """Do questions and passages leave this computer to be answered by an online model?"""
+        return not is_loopback(urlsplit(getattr(self.generator, "base_url", "//localhost")).hostname or "")
 
     def stats(self) -> dict:
         answers, recalls = self.store.answers(), self.store.recalls()
@@ -165,8 +245,12 @@ class RecallNotice:
             "rev": self.store.rev,
             "documents": len(self.store.documents()),
             "generator": self.generator.name,
+            "sends_out": self.sends_out(),
             "answers": len(answers),
             "abstained": sum(a["abstained"] for a in answers),
+            "unanswered": sum(a["abstained"] and a["status"] == "current" for a in answers),
+            "can_deliver": bool(os.environ.get("RECALL_NOTICE_WEBHOOK")),
+            "undelivered": sum(not m["delivered"] for m in self.store.outbox()),
             "in_service": sum(a["status"] == "current" and not a["abstained"] for a in answers),
             "pending": sum(r["state"] == "pending" for r in recalls),
             "approved": sum(r["state"] == "approved" for r in recalls),
@@ -175,9 +259,16 @@ class RecallNotice:
         }
 
 
+def _plain_cell(value: str) -> str:
+    """Stop spreadsheets from running a question that starts like a formula."""
+    return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
+
+
 def write_notice(r: dict) -> str:
     """Plain correction message. Deterministic on purpose: a correction must not contain a new mistake."""
     head = f'You asked: "{r["question"]}"\n\n'
+    if r["verdict"] == "answered":
+        return head + f'We could not answer that at the time. We can now: "{r["new_answer"]}"'
     old = f'We told you: "{r["old_answer"]}"\n\n'
     if r["verdict"] == "withdrawn" or not r["new_answer"]:
         return (

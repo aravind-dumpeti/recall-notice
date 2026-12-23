@@ -143,7 +143,7 @@ class HashEmbedder:
         out = np.zeros((len(texts), self.dim), dtype=np.float32)
         for i, t in enumerate(texts):
             for tok in content_tokens(t):
-                h = int(hashlib.md5(stem(tok).encode()).hexdigest(), 16)
+                h = int(hashlib.md5(stem(tok).encode(), usedforsecurity=False).hexdigest(), 16)
                 out[i, h % self.dim] += 1.0
         return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
 

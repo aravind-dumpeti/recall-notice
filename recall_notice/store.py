@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS recalls(
 CREATE TABLE IF NOT EXISTS outbox(
     id INTEGER PRIMARY KEY, recall_id INTEGER NOT NULL UNIQUE, recipient TEXT NOT NULL, body TEXT NOT NULL,
     created REAL NOT NULL, delivered INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS users(
+    name TEXT PRIMARY KEY COLLATE NOCASE, role TEXT NOT NULL, password TEXT NOT NULL,
+    must_change INTEGER NOT NULL DEFAULT 0, created REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions(
+    id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE, expires REAL NOT NULL, seen REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS events(
+    id INTEGER PRIMARY KEY, at REAL NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL,
+    detail TEXT NOT NULL, ip TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_chunks_live ON chunks(valid_to);
 CREATE INDEX IF NOT EXISTS idx_recalls_rev ON recalls(rev);
 """
@@ -51,11 +59,22 @@ CREATE INDEX IF NOT EXISTS idx_recalls_rev ON recalls(rev);
 class Store:
     def __init__(self, path: str | Path = ":memory:"):
         if str(path) != ":memory:":
-            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            Path(path).parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            Path(path).touch(mode=0o600)
+            Path(path).chmod(0o600)  # other accounts on this computer cannot read it
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA secure_delete=ON")  # deleted text is overwritten, not just unlinked
         self.db.executescript(SCHEMA)
         self.lock = threading.RLock()
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Bring databases made by version 0.1 up to date without losing anything."""
+        have = {r["name"] for r in self.db.execute("PRAGMA table_info(recalls)")}
+        if "follow_up" not in have:
+            with self.db:
+                self.db.execute("ALTER TABLE recalls ADD COLUMN follow_up TEXT NOT NULL DEFAULT '[]'")
 
     def _read(self, sql: str, args=()) -> list[sqlite3.Row]:
         """Every read goes through here: one shared connection must never be used by two threads at once."""
@@ -171,7 +190,8 @@ class Store:
             return cur.lastrowid
 
     def answers(self, active_only: bool = False) -> list[dict]:
-        where = "WHERE status='current' AND abstained=0" if active_only else ""
+        """active_only: what people may still be relying on, including answers waiting for a decision."""
+        where = "WHERE status IN ('current', 'under_recall')" if active_only else ""
         return [self._answer(r) for r in self._read(f"SELECT * FROM answers {where} ORDER BY id DESC")]
 
     def answer(self, answer_id: int) -> dict | None:
@@ -202,9 +222,13 @@ class Store:
     # ----------------------------------------------------------------- recalls
     def add_recall(self, r: dict) -> int:
         with self.lock, self.db:
+            # a newer edit replaces a correction that nobody has approved yet
+            self.db.execute(
+                "UPDATE recalls SET state='superseded' WHERE answer_id=? AND state='pending'", (r["answer_id"],)
+            )
             cur = self.db.execute(
                 "INSERT INTO recalls(answer_id,rev,verdict,score,trigger,reason,old_evidence,new_evidence,new_doc,"
-                "new_answer,notice,moves,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "new_answer,notice,moves,follow_up,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     r["answer_id"],
                     r["rev"],
@@ -218,6 +242,7 @@ class Store:
                     r["new_answer"],
                     r["notice"],
                     json.dumps(r.get("moves", [])),
+                    json.dumps(r.get("follow_up", [])),
                     time.time(),
                 ),
             )
@@ -242,7 +267,8 @@ class Store:
         """Human decision. Approving queues the correction; rejecting puts the answer back in service."""
         with self.lock, self.db:
             row = self.db.execute(
-                "SELECT r.*, a.asker FROM recalls r JOIN answers a ON a.id=r.answer_id WHERE r.id=?", (recall_id,)
+                "SELECT r.*, a.asker, a.question, a.generator FROM recalls r JOIN answers a ON a.id=r.answer_id WHERE r.id=?",
+                (recall_id,),
             ).fetchone()
             if row is None:
                 raise KeyError(recall_id)
@@ -264,10 +290,53 @@ class Store:
                     "INSERT INTO outbox(recall_id,recipient,body,created) VALUES(?,?,?,?)",
                     (recall_id, row["asker"], body, time.time()),
                 )
+                # the person now relies on the new answer, so it has to be watched as well
+                follow_up = json.loads(row["follow_up"])
+                if follow_up and row["new_answer"]:
+                    self.add_answer(
+                        question=row["question"],
+                        answer=row["new_answer"],
+                        asker=row["asker"],
+                        abstained=False,
+                        generator=row["generator"],
+                        latency_ms=0,
+                        evidence=follow_up,
+                        supersedes=row["answer_id"],
+                    )
         return {"id": recall_id, "state": state}
 
+    # ----------------------------------------------------------------- erasing personal data
+    def erase(self, *, asker: str | None = None, before: float | None = None) -> int:
+        """Delete answers with everything that hangs off them, for one person or older than a date."""
+        cond, arg = ("asker=? COLLATE NOCASE", asker) if asker is not None else ("created<?", before)
+        with self.lock:
+            with self.db:
+                rows = self._read(f"SELECT id FROM answers WHERE {cond}", (arg,))
+                ids = [(r["id"],) for r in rows]
+                self.db.executemany(
+                    "DELETE FROM outbox WHERE recall_id IN (SELECT id FROM recalls WHERE answer_id=?)", ids
+                )
+                self.db.executemany("DELETE FROM recalls WHERE answer_id=?", ids)
+                self.db.executemany("DELETE FROM answers WHERE id=?", ids)
+                self.db.execute("UPDATE answers SET supersedes=NULL WHERE supersedes NOT IN (SELECT id FROM answers)")
+                self.db.execute(
+                    "DELETE FROM vectors"
+                )  # a cache, but it holds traces of the questions; it refills itself
+                if asker is not None:
+                    self.db.execute("UPDATE recalls SET reviewer='(erased)' WHERE reviewer=? COLLATE NOCASE", (asker,))
+                    self.db.execute("UPDATE events SET who='(erased)', ip='' WHERE who=? COLLATE NOCASE", (asker,))
+                    self.db.execute("UPDATE events SET detail='(erased)' WHERE detail=? COLLATE NOCASE", (asker,))
+            self.db.execute("VACUUM")
+        return len(ids)
+
     def outbox(self) -> list[dict]:
-        return [dict(r) for r in self._read("SELECT * FROM outbox ORDER BY id DESC")]
+        return [
+            dict(r)
+            for r in self._read(
+                "SELECT o.*, r.verdict, a.question FROM outbox o JOIN recalls r ON r.id=o.recall_id "
+                "JOIN answers a ON a.id=r.answer_id ORDER BY o.id DESC"
+            )
+        ]
 
     def mark_delivered(self, ids: Iterable[int]) -> None:
         with self.lock, self.db:
