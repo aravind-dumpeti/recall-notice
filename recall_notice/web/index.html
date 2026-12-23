@@ -204,8 +204,12 @@ let state = { answers: [], recalls: [], stats: {}, demo: {}, me: {}, selected: n
 let staged = {}, current = null, original = "";
 
 /* ------------------------------------------------------------ talking to the server */
+const VISITOR = (() => { // in the public demo this picks your private copy; anywhere else the server ignores it
+  const make = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+  try { const v = sessionStorage.getItem("visitor") || make(); sessionStorage.setItem("visitor", v); return v; } catch { return make(); } })();
 async function api(path, body, raw) {
   const headers = raw ? {} : { "content-type": "application/json" };
+  headers["x-recall-notice-visitor"] = VISITOR;
   const r = await fetch(path, body ? { method: "POST", headers, body: raw ? body : JSON.stringify(body) } : { headers });
   if (r.status === 401 && path !== "/api/login") { state.me = { name: null, accounts: true }; render(); }
   if (path.endsWith(".csv") && r.ok) return r.blob();
@@ -255,14 +259,15 @@ function render() {
   if (!reviews()) parts.push(empty ? "There are no documents to ask about yet." : "Ask a question. If the documents change and your answer goes wrong, the correction shows up here.");
   else if (empty) parts.push("Answers that get corrected when your documents change.");
   else {
-    if (demo.active) parts.push("The assistant is reading the handbook as of " + day(demo.current) + ".");
+    if (demo.sample) parts.push("This is a demo with a made-up warehouse guide. Only you can see what you do here, and it is deleted after an hour.");
+    else if (demo.active) parts.push("The assistant is reading the handbook as of " + day(demo.current) + ".");
     parts.push(stats.pending ? plural(stats.pending, "past answer needs", "past answers need") + " your review."
       : stats.in_service ? "All " + stats.in_service + " answers people rely on still match the documents." : "Nobody has asked anything yet.");
   }
   $("status").textContent = parts.join(" ");
   $("unsent").textContent = stats.undelivered ? "(" + stats.undelivered + ")" : "";
   $("next").hidden = !demo.next;
-  if (demo.next && !$("next").disabled) $("next").textContent = "Publish the " + day(demo.next) + " edition";
+  if (demo.next && !$("next").disabled) $("next").textContent = demo.sample ? "Change two rules" : "Publish the " + day(demo.next) + " edition";
 
   const shown = state.answers.filter(a => !follower(a));
   $("filters").innerHTML = FILTERS.filter(f => f[0] !== "review" || reviews()).map(([id, name, test]) =>
@@ -297,6 +302,7 @@ function sheet() {
   const a = state.answers.find(x => x.id === state.selected);
   if (!a) {
     $("sheet").innerHTML = `<p class="empty">${!state.answers.length ? "Ask a question. The answer will show the exact text it came from."
+      : state.demo.sample && state.demo.next ? "Five people have asked about the guide. Pick one to see what we told them. Then press Change two rules, and see whose answer goes wrong."
       : state.demo.next ? "Pick an answer to see what it was based on. Then publish the next edition of the handbook and watch which ones go bad."
       : "Pick an answer to see what it was based on."}</p>`;
     return;
@@ -377,7 +383,7 @@ function showStaged() {
   const names = Object.keys(staged);
   $("go").hidden = !names.length;
   $("staged").innerHTML = names.length ? `<p class="q">${plural(names.length, "document", "documents")} changed, not published yet</p><ul class="names">${names.map(n => `<li>${esc(n)}${staged[n] === null ? ", to be removed" : ""}</li>`).join("")}</ul>`
-    : $("impact").innerHTML ? "" : `<p class="empty">Edit the text, or add a newer version of a file with the same name. Before you publish, check which past answers the change would break.</p>`;
+    : $("impact").innerHTML ? "" : `<p class="empty">${state.demo.sample ? "Please don't add private documents to this public demo. " : ""}Edit the text, or add a newer version of a file with the same name. Before you publish, check which past answers the change would break.</p>`;
 }
 $("doc").onchange = () => { current = $("doc").value; guard(listDocs); };
 $("text").oninput = () => { if ($("text").value === original) delete staged[current]; else staged[current] = $("text").value; $("impact").innerHTML = ""; showStaged(); };
@@ -394,7 +400,9 @@ async function addFiles(files) {
   $("impact").innerHTML = `<p class="empty">Reading ${plural(files.length, "file", "files")}.</p>`;
   for (const f of files) {
     try { const d = await api("/api/convert?name=" + encodeURIComponent(f.name), f, true);
-      const same = [...$("doc").options].map(o => o.value).filter(v => v.split("/").pop() === d.name);
+      const plain = n => n.split("/").pop().replace(/ ?\(\d+\)(?=\.\w+$)/, ""), all = [...$("doc").options].map(o => o.value);
+      let same = all.filter(v => v.split("/").pop() === d.name);
+      if (!same.length) same = all.filter(v => plain(v) === plain(d.name)); // browsers save a second download as "guide (1).pdf"
       current = same.length === 1 ? same[0] : d.name; staged[current] = d.text; }
     catch (e) { failed.push(e.message); }
   }

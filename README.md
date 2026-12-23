@@ -71,7 +71,7 @@ pip install -e .
 recall-notice serve --demo      # open http://127.0.0.1:8000
 ```
 
-The first start takes a minute or two while the handbook is indexed. Or use Docker: `docker build -t recall-notice . && docker run -p 7860:7860 recall-notice`
+The first start takes a minute or two while the handbook is indexed. Or try the small public demo in Docker: `docker build -t recall-notice . && docker run -p 7860:7860 recall-notice`
 
 ### Use your own documents
 
@@ -121,6 +121,12 @@ recall-notice erase --older-than 365               # delete answers older than a
 
 What is protected, what is not, and what to check before real use: [SECURITY.md](SECURITY.md).
 
+### Put the demo online
+
+The Docker image is a public demo with a made-up warehouse guide. Every visitor works in a private copy that is held in memory and deleted after an hour, so nobody can see or spoil anyone else's. It fits a server with 512 MB of memory and a tenth of a processor.
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/aravind-dumpeti/recall-notice) reads [render.yaml](render.yaml) and uses the free plan. A free server goes to sleep when nobody visits, so the first visit after a quiet spell takes about a minute.
+
 ### Use an LLM
 
 ```bash
@@ -133,7 +139,7 @@ export RECALL_NOTICE_LLM=ollama RECALL_NOTICE_LLM_MODEL=llama3.2
 
 ```bash
 pip install -e ".[dev]"
-pytest                               # 73 tests, under a minute, no downloads
+pytest                               # 76 tests, under a minute, no downloads
 python benchmark/evaluate.py         # reproduces the results table, about 6 minutes on 2 CPU cores
 ```
 

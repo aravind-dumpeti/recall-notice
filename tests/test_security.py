@@ -61,11 +61,54 @@ def test_without_accounts_only_this_computer_gets_in(app):
     assert browser(app).get("/api/answers", headers={"x-forwarded-for": "203.0.113.9"}).status_code == 403
 
 
+def visit(app, who):
+    c = browser(app, "https://demo.example", "203.0.113.9")
+    c.headers["x-recall-notice-visitor"] = who * 32
+    return c
+
+
+def test_demo_visitors_cannot_see_or_change_each_others_work(app, monkeypatch):
+    monkeypatch.setenv("RECALL_NOTICE_OPEN", "1")
+    a, b = visit(app, "a"), visit(app, "b")
+    before = b.get("/api/answers").json()
+    a.post("/api/ask", json={"question": "How long is the zebrafish break?"})
+    assert a.post("/api/demo/next").json()["recalls"]
+    assert "zebrafish" in a.get("/api/answers").text
+    assert b.get("/api/answers").json() == before and b.get("/api/demo").json()["next"] is True
+    assert app.state.rn.store.answers() == []  # and the server's own database is untouched
+    assert app.state.accounts.events() == []
+
+
 def test_public_demo_cannot_be_taken_over(app, monkeypatch):
     monkeypatch.setenv("RECALL_NOTICE_OPEN", "1")
-    c = browser(app, "https://demo.example", "203.0.113.9")
-    assert c.post("/api/ask", json=ASK).status_code == 200
+    c = visit(app, "a")
     assert c.post("/api/users", json={"name": "Mallory", "role": "admin", "password": PW}).status_code == 403
+    assert c.get("/api/events").status_code == 403
+    assert browser(app).get("/api/answers").status_code == 400  # no visitor id
+    assert c.post("/api/publish", json={"changes": {"big.md": "word " * 30_000}}).status_code == 413
+    assert c.post("/api/convert?name=a.txt", content=b"x" * 2_100_000).status_code == 413
+    assert "too long for this demo" in c.post("/api/convert?name=a.txt", content=b"a b c " * 20_000).text
+
+
+def test_demo_copies_are_limited_and_expire(app, monkeypatch):
+    from recall_notice import sandbox
+
+    monkeypatch.setattr(sandbox, "MOST", 2)
+    s = app.state.sandboxes
+    first = s.get("a" * 32)
+    s.get("b" * 32), s.get("c" * 32)
+    assert len(s.live) == 2 and s.get("c" * 32) is not s.get("b" * 32)
+    assert s.get("a" * 32) is not first
+    now = sandbox.time.monotonic()
+    monkeypatch.setattr(sandbox.time, "monotonic", lambda: now + 4000)
+    s.get("d" * 32)
+    assert list(s.live) == ["d" * 32]
+
+
+def test_a_real_server_ignores_the_demo_setting(app, monkeypatch):
+    app.state.accounts.add("Root", "admin", PW)
+    monkeypatch.setenv("RECALL_NOTICE_OPEN", "1")
+    assert visit(app, "a").get("/api/answers").status_code == 401
 
 
 @pytest.mark.parametrize(

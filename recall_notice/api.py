@@ -15,8 +15,10 @@ from pydantic import BaseModel, Field
 
 from . import __version__
 from .ingest import MAX_BYTES, UnreadableFile, read_file, safe_name
+from .sandbox import Sandboxes
 from .security import (
     COOKIE,
+    DEMO_TEXT,
     SESSION_HOURS,
     Accounts,
     Guard,
@@ -26,6 +28,8 @@ from .security import (
     identify,
     ip_of,
     is_loopback,
+    is_open,
+    visitor,
 )
 from .service import RecallNotice
 
@@ -101,6 +105,9 @@ def create_app(app_service: RecallNotice | None = None) -> FastAPI:
 
                 seed(app.state.rn)
         app.state.accounts = Accounts(app.state.rn.store)
+        app.state.sandboxes = Sandboxes(app.state.rn)
+        if is_open():
+            app.state.sandboxes.warm()
         yield
 
     docs = os.environ.get("RECALL_NOTICE_DOCS", "") == "1"
@@ -117,10 +124,21 @@ def create_app(app_service: RecallNotice | None = None) -> FastAPI:
     limiter = Limiter()
 
     def rn() -> RecallNotice:
+        if is_open() and not accounts().exist():
+            with explain():
+                return app.state.sandboxes.get(visitor.get())
         return app.state.rn
 
     def accounts() -> Accounts:
         return app.state.accounts
+
+    def spend(what: str, each: int, u: User, request: Request) -> None:
+        """Limit how often one person may do something, and in the public demo everybody together."""
+        if u.via == "open":
+            limiter.spend(f"{what} {visitor.get()}", each, 60)
+            limiter.spend(f"{what} everyone", each * 3, 60)
+        else:
+            limiter.spend(f"{what} {u.name} {ip_of(request)}", each, 60)
 
     def need(role: str):
         def check(request: Request) -> User:
@@ -226,8 +244,6 @@ def create_app(app_service: RecallNotice | None = None) -> FastAPI:
 
     @app.post("/api/users")
     def add_user(body: NewUser, request: Request, u: User = admin):
-        if u.via == "open":
-            raise HTTPException(403, "this is a public demo, so accounts are turned off")
         with explain():
             # someone else picked this password, so its owner has to replace it. The first admin picked their own.
             accounts().add(body.name, body.role, body.password, must_change=accounts().exist())
@@ -268,7 +284,7 @@ def create_app(app_service: RecallNotice | None = None) -> FastAPI:
 
     @app.post("/api/ask")
     def ask(body: Ask, request: Request, u: User = staff):
-        limiter.spend(f"ask {u.name} {ip_of(request)}", 30, 60)
+        spend("ask", 30, u, request)
         try:
             # with accounts on, nobody can ask in someone else's name
             return rn().ask(body.question, u.name if u.via == "session" else body.asker)
@@ -295,10 +311,10 @@ def create_app(app_service: RecallNotice | None = None) -> FastAPI:
             raise HTTPException(404, "no such document")
         return {"doc": path, "text": docs[path]}
 
-    @app.post("/api/convert", dependencies=[reviewer])
-    async def convert(request: Request, name: str = Query(max_length=300)):
+    @app.post("/api/convert")
+    async def convert(request: Request, name: str = Query(max_length=300), u: User = reviewer):
         """Read one uploaded file (raw request body) and return its text. Nothing is stored."""
-        limiter.spend(f"convert {ip_of(request)}", 120, 60)
+        spend("upload", 10 if u.via == "open" else 120, u, request)
         data = bytearray()
         async for part in request.stream():
             data += part
@@ -308,6 +324,8 @@ def create_app(app_service: RecallNotice | None = None) -> FastAPI:
             text = await run_in_threadpool(read_file, name, bytes(data))
         except UnreadableFile as e:
             raise HTTPException(422, str(e)) from e
+        if u.via == "open" and len(text) > DEMO_TEXT:
+            raise HTTPException(413, f"{name}: too long for this demo. Try a shorter file, or run the app yourself.")
         if len(text) > MAX_DOC:
             raise HTTPException(413, f"{name}: more than {MAX_DOC:,} characters of text. Split it and try again.")
         return {"name": safe_name(name), "text": text}
@@ -325,19 +343,23 @@ def create_app(app_service: RecallNotice | None = None) -> FastAPI:
     def answers(u: User = staff):
         return [a for a in rn().store.answers() if u.can("reviewer") or a["asker"].lower() == u.name.lower()]
 
-    def check(body: Changes):
+    def check(body: Changes, u: User, request: Request):
+        if u.via == "open":
+            spend("publish", 10, u, request)
+            if sum(len(t) for t in rn().merged(body.changes).values()) > DEMO_TEXT * 2:
+                raise HTTPException(413, "That is too much text for this demo. Remove a document first.")
         if any(t and len(t) > MAX_DOC for t in body.changes.values()):
             raise HTTPException(413, f"a document is larger than {MAX_DOC} characters")
 
-    @app.post("/api/preview", dependencies=[reviewer])
-    def preview(body: Changes):
+    @app.post("/api/preview")
+    def preview(body: Changes, request: Request, u: User = reviewer):
         """Which past answers would this edit break? Nothing is published."""
-        check(body)
+        check(body, u, request)
         return rn().preview(rn().merged(body.changes))
 
     @app.post("/api/publish")
     def publish(body: Changes, request: Request, u: User = reviewer):
-        check(body)
+        check(body, u, request)
         accounts().log(u.name, "published", ", ".join(body.changes), ip_of(request))
         return rn().publish_changes(body.changes, body.label)
 

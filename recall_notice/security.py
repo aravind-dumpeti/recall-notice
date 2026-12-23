@@ -18,6 +18,7 @@ import secrets
 import threading
 import time
 from collections import defaultdict, deque
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -25,12 +26,14 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException, Request
 from starlette.responses import JSONResponse
 
+visitor: ContextVar[str] = ContextVar("visitor", default="")  # which demo sandbox a request belongs to
 ROLES = ("staff", "reviewer", "admin")  # each one can do everything the one before it can
 COOKIE = "recall_notice_session"
 SESSION_HOURS, IDLE_HOURS = 12, 2
 MIN_PASSWORD = 12
 N, R, P = 2**15, 8, 3  # scrypt cost, from the OWASP password storage guide
 MAX_JSON, MAX_DOCUMENTS = 64_000, 25_000_000
+DEMO_FILE, DEMO_TEXT = 2_000_000, 20_000  # a free demo server has a tenth of a processor
 _NAME = re.compile(r"[\w][\w .@+'-]{0,118}[\w]")
 
 
@@ -175,6 +178,8 @@ class Accounts:
 
     # -------------------------------------------------------------- activity log: never holds questions or passwords
     def log(self, who: str, what: str, detail: str = "", ip: str = "") -> None:
+        if is_open() and not self.exist():
+            return  # a public demo keeps nothing about its visitors
         with self.store.lock, self.store.db:
             self.store.db.execute(
                 "INSERT INTO events(at,who,what,detail,ip) VALUES(?,?,?,?,?)",
@@ -266,7 +271,7 @@ def identify(request: Request, accounts: Accounts) -> User:
     if token:
         raise HTTPException(401, "send the API token, or create an account with: recall-notice user add")
     if is_open():
-        return User("Guest", "admin", "open")
+        return User("Guest", "reviewer", "open")  # in a private sandbox, see sandbox.py
     # the Host check matters even here: without it any website could reach this server through your browser
     # and a forwarded request came through a proxy or tunnel, so it may be from anywhere
     forwarded = any(h in request.headers for h in ("forwarded", "x-forwarded-for", "x-forwarded-host"))
@@ -325,7 +330,10 @@ class Guard:
             await send(message)
 
         problem = self.problem(scope, headers)
+        visitor.set(headers.get("x-recall-notice-visitor", ""))
         limit = MAX_DOCUMENTS if scope["path"] in ("/api/convert", "/api/preview", "/api/publish") else MAX_JSON
+        if is_open():
+            limit = min(limit, DEMO_FILE)
         if (
             problem is None
             and headers.get("content-length", "0").isdigit()
@@ -354,8 +362,12 @@ class Guard:
             return 421, "This server does not answer to that address. Add it to RECALL_NOTICE_HOSTS."
         if scope["method"] in ("GET", "HEAD", "OPTIONS"):
             return None
-        origin = headers.get("origin", "")
-        same = not origin or urlsplit(origin).netloc.lower() == headers.get("host", "").lower()
-        if not same or headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
+        # browsers fill in sec-fetch-site themselves, and unlike a host name it survives any proxy in between
+        site, origin = headers.get("sec-fetch-site", ""), headers.get("origin", "")
+        if site:
+            same = site in ("same-origin", "none")
+        else:
+            same = not origin or urlsplit(origin).netloc.lower() == headers.get("host", "").lower()
+        if not same:
             return 403, "This request came from another website, so it was blocked."
         return None

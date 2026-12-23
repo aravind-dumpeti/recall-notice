@@ -91,6 +91,7 @@ class _Onnx:
 
 
 def _batches(texts, size):
+    size = int(os.environ.get("RECALL_NOTICE_BATCH", size))  # smaller batches need less memory
     order = sorted(range(len(texts)), key=lambda i: len(texts[i]))  # similar lengths together: less padding
     for i in range(0, len(order), size):
         yield order[i : i + size]

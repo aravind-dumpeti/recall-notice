@@ -45,7 +45,7 @@ Every row has a test in [tests/test_security.py](tests/test_security.py).
 
 1. Create accounts and give each person the lowest role that works.
 2. Put it behind HTTPS and set `RECALL_NOTICE_HOSTS`.
-3. Keep `RECALL_NOTICE_OPEN` unset.
+3. Keep `RECALL_NOTICE_OPEN` unset. It is for the public demo only, and the Docker image turns it on.
 4. Turn on disk encryption and make encrypted backups.
 5. Decide how long to keep answers, and schedule `recall-notice erase --older-than`.
 6. Tell people that their questions are stored.

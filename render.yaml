@@ -1,0 +1,9 @@
+# Puts the public demo on render.com, free plan (0.1 CPU, 512 MB)
+services:
+  - type: web
+    name: recall-notice
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
